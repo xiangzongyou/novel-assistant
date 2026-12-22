@@ -47,7 +47,7 @@ label{display:block;font-weight:600;margin:14px 0 4px}
 .opt.own{border-style:dashed;border-color:var(--main)}button.own{border-style:dashed;border-color:var(--main)}
 .opt.on{border:3px solid var(--main);padding:16px}.opt p{margin:0}.opt button{margin-top:auto}
 .item{border-top:1px solid var(--line);padding:12px 0}.item:first-of-type{border-top:0}
-.rules{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}.top{border-bottom:1px solid var(--line);margin-bottom:14px;padding-bottom:10px}.top label{margin-top:4px}.rule{background:var(--bg);border-radius:8px;padding:10px 12px;margin:8px 0}.rule p{margin:0}.rule .row{margin:6px 0 0}.okay{border-left:4px solid var(--main);padding:4px 12px;margin:12px 0}
+.rules{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}.rtop{border-bottom:1px solid var(--line);margin-bottom:14px;padding-bottom:10px}.rtop label{margin-top:4px}.rule{background:var(--bg);border-radius:8px;padding:10px 12px;margin:8px 0}.rule p{margin:0}.rule .row{margin:6px 0 0}.okay{border-left:4px solid var(--main);padding:4px 12px;margin:12px 0}
 .tag{display:inline-block;font-size:.8em;font-weight:700;color:var(--red);margin-right:8px}
 .warn{background:var(--redbg);border-radius:8px;padding:12px 16px;margin:12px 0}
 .jump{display:none;width:100%;margin-bottom:12px}#side{scroll-margin-top:130px}
@@ -579,7 +579,7 @@ const drawRules = () => { const e = $('#rules'); if (e) e.innerHTML = rulesBox()
 function sidePanel(c, n) {
   const loc = scan(n), all = [...loc.map((x, i) => [x, 'L' + i]), ...c.issues.map((x, i) => [x, 'A' + i])];
   if (!c.text) return `<h2>实时建议</h2><div id="live" data-k="${c.id}" aria-live="polite">${liveBox(c.id)}</div><details class="rules"><summary>写作记忆${arr(B.rules).length ? `（${B.rules.length} 条，写的时候会照做）` : ''}</summary><div id="rules">${rulesBox()}</div></details>`;
-  return `<h2>修改建议</h2><div id="rules" class="top">${rulesBox()}</div>${c.good ? `<p class="dim">写得好的地方：${esc(c.good)}</p>` : ''}${all.length ? '' : `<p>${c.checked ? '没有发现明显的问题。' : '还没有请 AI 检查这一章。'}</p>`}
+  return `<h2>修改建议</h2><div id="rules" class="rtop">${rulesBox()}</div>${c.good ? `<p class="dim">写得好的地方：${esc(c.good)}</p>` : ''}${all.length ? '' : `<p>${c.checked ? '没有发现明显的问题。' : '还没有请 AI 检查这一章。'}</p>`}
 ${all.map(([x, k]) => `<div class="item"><span class="tag">${x.a ? '整体自查 ' : ''}${esc(x.type)}</span>${esc(x.why)}${x.where ? `<p class="dim small">“${esc(x.where.slice(0, 60))}”</p>` : ''}<p class="small"><b>改法：</b>${esc(x.fix)}</p><div class="row">${x.redo ? `<button class="t" data-a="rewrite" ${job ? 'disabled' : ''}>整章重写</button>` : `<button class="t" data-a="fix" data-k="${k}" ${job ? 'disabled' : ''}>按这条改</button>`}${k[0] === 'A' ? `<button class="t" data-a="skip" data-i="${k.slice(1)}">忽略</button>` : ''}</div></div>`).join('')}
 <div class="row">${all.length > 1 ? `<button class="p" data-a="fixAll" ${job ? 'disabled' : ''}>全部照改</button>` : ''}<button data-a="check" ${job ? 'disabled' : ''}>${c.checked ? '再检查一次' : '检查这一章'}</button></div>
 ${c.log.length ? `<details><summary>这一章记下的变化</summary>${c.log.map(l => `<p class="small">${esc(l)}</p>`).join('')}</details>` : ''}`;
