@@ -69,6 +69,7 @@ label{display:block;font-weight:600;margin:14px 0 4px}
 body.reading header{display:none}
 .rbar{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:8px;padding:8px 0;margin-top:-18px}
 .rbar button{flex:none}.rbar select{flex:1;padding:6px 10px}
+.how{margin:0;padding-left:1.4em}.how li{margin:6px 0}.desk{margin-top:36px}
 .read{max-width:38em;margin:28px auto 0;font-size:var(--rfs);line-height:1.95}
 .read h1{font-size:1.35em;margin-bottom:1em}.read .tx{margin:0 0 .9em;text-indent:2em;overflow-wrap:anywhere;scroll-margin-top:76px}
 .read .row{font-size:var(--fs);margin-top:36px}
@@ -598,14 +599,21 @@ function step(b) {                              // 正在写的这本：走到�
   return {t, w, n, b: `${c.text ? '接着写' : '去写'}${no}`, v: 'write'};
 }
 const chips = () => `<div class="gens" role="group" aria-label="题材，可以不选">${GENRES.map(g => `<button data-a="gen" data-g="${g}" aria-pressed="${HM.g === g}">${icon(GI[g])}${g}</button>`).join('')}</div>`;
+const unsaved = b => b.chapters.filter(c => c.final).length - (b.backupAt || 0);      // backupAt：上次备份时定稿了几章
+const backupTip = () => unsaved(B) >= 5 ? `<div class="warn"><p>《${esc(B.title || '未命名的书')}》有 ${unsaved(B)} 章还没备份。存一份，手机坏了、数据清了也不怕。</p><button class="t" data-a="backup">现在备份</button></div>` : '';
+/* 放到桌面：已经从桌面图标打开的，不再提示 */
+const onDesk = () => matchMedia('(display-mode:standalone),(display-mode:minimal-ui),(display-mode:fullscreen)').matches || navigator.standalone === true;
+let askInst = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); askInst = e; if (tab === 'home' && !job) draw(); });
+const deskHow = () => askInst ? '<button class="t p" data-a="inst">放到桌面</button>' : phone ? `<ol class="how"><li>点浏览器底部或右上角的菜单（四个点或三条横线）</li><li>点「添加至桌面」</li><li>以后点桌面上的「写小说」打开</li></ol>` : '<p>在浏览器菜单里找「安装」或「创建快捷方式」。</p>';
+const deskTip = () => (phone || askInst) && !onDesk() && !wechat && !CFG.noDesk && location.protocol === 'https:' ? `<section class="side desk"><h2>放到桌面，像 App 一样打开</h2>${deskHow()}<div class="row"><button class="t" data-a="noDesk">已经放好了</button></div></section>` : '';
 V.home = () => {
   let old = false; for (const x of index) if (!x.del && x.s == null && x.id !== B.id) { const b = load('novel-book-' + x.id, null); x.s = b ? stage(b) : ''; x.g = b ? genreOf(b) : ''; old = true; }
   if (old) localStorage.setItem('novel-index', JSON.stringify(index));
   const now = !blank(B), s = now && step(B), t = B.title || '未命名的书', l = index.filter(x => !x.del && x.s && x.id !== B.id).sort((a, b) => (b.at || 0) - (a.at || 0)), del = index.filter(x => x.del && x.s !== '');
-  return `<div class="home"><section class="hero"><h1>今天写点什么？</h1><label for="ni">有新想法？说一句就能开一本书</label><div class="nr"><textarea id="ni" rows="1" placeholder="例如：邻居长得和她一样">${esc(HM.idea)}</textarea><button class="p" data-a="start">开始</button></div>${chips()}</section>
+  return `<div class="home">${backupTip()}<section class="hero"><h1>今天写点什么？</h1><label for="ni">有新想法？说一句就能开一本书</label><div class="nr"><textarea id="ni" rows="1" placeholder="例如：邻居长得和她一样">${esc(HM.idea)}</textarea><button class="p" data-a="start">开始</button></div>${chips()}</section>
 ${now ? `<section class="cur">${cover(genreOf(B), t)}<div class="ct"><p class="dim">正在写</p><h2>${esc(t)}</h2><p>${esc((B.bible && B.bible.pitch || B.idea).slice(0, 80))}</p>${s.w ? `<div class="pg" role="img" aria-label="这一章的进度"><i style="width:${s.w}%"></i></div>` : ''}<p class="dim small">${s.t}</p><button class="p" data-a="resume">${s.b}</button></div></section>` : ''}
 ${l.length ? `<h2 class="sh">${now ? '其他的书' : '我的书'}</h2><div class="shelf">${l.map(x => `<button class="bk" data-a="open" data-id="${esc(x.id)}">${cover(x.g, x.title)}<span><strong>${esc(x.title)}</strong><small>${x.g && x.g !== '别的' ? x.g + '，' : ''}${esc(x.s)}</small></span></button>`).join('')}</div>` : ''}
-<div class="row" style="margin-top:36px"><button class="t" data-a="restore">从备份恢复一本书</button></div>
+${deskTip()}<div class="row" style="margin-top:36px"><button class="t" data-a="restore">从备份恢复一本书</button></div>
 ${del.length ? `<details><summary>最近删除（可以找回）</summary>${del.map(x => `<div class="item"><p>${esc(x.title)} <span class="dim small">还会保留 ${Math.max(1, Math.ceil((x.del + KEEP - Date.now()) / 864e5))} 天</span></p><div class="row"><button class="t" data-a="undel" data-id="${esc(x.id)}">找回这本</button><button class="t d" data-a="purge" data-id="${esc(x.id)}">彻底删除</button></div></div>`).join('')}</details>` : ''}</div>`; };
 const PI = {pen: '<path d="M6 26L8 19L23 4L28 9L13 24Z M19 8L24 13"/>', 正面冲突: '<path d="M6 6L24 24M26 6L8 24M4 20L12 28M28 20L20 28"/>', 人物关系: '<circle cx="11" cy="11" r="4.5"/><circle cx="22" cy="13" r="3.8"/><path d="M3 27C4 19 18 19 19 27M20 21C25 19 29 22 29 27"/>', 查清真相: GI['悬疑'], 艰难抉择: '<path d="M16 28V18M16 18C16 12 7 14 7 6M16 18C16 12 25 14 25 6M3 9L7 5L11 9M21 9L25 5L29 9"/>', 布局谋划: '<path d="M5 8H27V26H5ZM5 14H27M12 8V26M19 14V26"/>', 失败受挫: '<path d="M4 8L12 17L17 12L27 24M27 16V24H19"/>', 日常与铺垫: '<path d="M6 12H22V20A6 6 0 0 1 16 26H12A6 6 0 0 1 6 20ZM22 14H25A3.500 3.500 0 0 1 25 21H22M11 4V8M17 4V8"/>'};
 const optHead = (i, t) => `<div class="hd"><span class="ic">${i}</span><h3>${t}</h3></div>`;
@@ -674,7 +682,7 @@ ${c.text ? `<label for="want">还想改什么？用自己的话说</label><texta
 };
 const finals = () => B.chapters.map((c, i) => [c, i]).filter(([c]) => c.final);
 V.book = () => { const f = finals(), dr = B.chapters.filter(c => c.text && !c.final).length, dt = f.filter(([c]) => c.dirty).length, words = f.reduce((s, [c]) => s + c.text.replace(/\s/g, '').length, 0);
-  return `<h1>${esc(B.title || '未命名的书')}</h1><p>已定稿 ${f.length} 章，约 ${words} 字。${dr ? `还有 ${dr} 章草稿，不会导出。` : ''}${dt ? `有 ${dt} 章改过但没有重新定稿。` : ''}</p>
+  return `<h1>${esc(B.title || '未命名的书')}</h1><p>已定稿 ${f.length} 章，约 ${words} 字。${dr ? `还有 ${dr} 章草稿，不会导出。` : ''}${dt ? `有 ${dt} 章改过但没有重新定稿。` : ''}</p>${backupTip()}
 <div class="row"><button class="p" data-a="read" ${readable().length ? '' : 'disabled'}>阅读全书</button><button data-a="txt" ${f.length ? '' : 'disabled'}>下载全书（TXT）</button><button data-a="backup">下载备份</button></div>
 <p class="dim">稿子只存在这台设备的这个浏览器里。清理浏览器数据会丢失，请常下载备份。换设备时，也用备份文件搬过去，在「书架」最下面恢复。</p>
 <h2 style="margin-top:28px">自查</h2><p class="dim">每章定稿前查一次；每满 10 章、每件大事有了结果，再把那几章连起来通读查一次。查前后冲突、上下文连贯、重复的情节和语句，还有故事记忆有没有漏。</p>${auditBox()}
@@ -693,14 +701,15 @@ let readTimer = 0;
 addEventListener('scroll', () => { if (tab !== 'read' || readTimer) return; readTimer = setTimeout(() => { readTimer = 0; if (tab !== 'read' || !$('#rch')) return; const p = [...document.querySelectorAll('.tx')].findIndex(e => e.getBoundingClientRect().bottom > 80); B.read = {id: $('#rch').value, p: scrollY < 40 || p < 0 ? 0 : p}; save(); }, 250); }, {passive: true});
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 addEventListener('popstate', () => { if (tab === 'read') { tab = 'book'; draw(); scrollTo(0, 0); } });
-V.set = () => `<h1>设置</h1><div style="max-width:640px"><label for="key">DeepSeek key</label><input id="key" type="password" autocomplete="off" placeholder="sk-…" value="${esc(CFG.key)}"><p class="dim small">在 <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">DeepSeek 开放平台</a>创建，要先充值。key 只存在这个浏览器里，不会放进备份文件。</p>
+V.set = () => `<h1>设置</h1><div style="max-width:640px"><label for="fs">字号</label><select id="fs">${[[16, '标准'], [18, '大'], [21, '特大']].map(([v, l]) => `<option value="${v}" ${+CFG.fs === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+<label for="len">每章大约多少字</label><select id="len">${[2000, 2500, 3000, 4000].map(x => `<option ${+CFG.len === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
+<label for="lv">实时建议</label><select id="lv"><option value="1" ${CFG.live ? 'selected' : ''}>打开</option><option value="0" ${CFG.live ? '' : 'selected'}>关闭</option></select>
+${onDesk() ? '' : `<details><summary>放到桌面</summary>${deskHow()}</details>`}
+<details ${CFG.key ? '' : 'open'}><summary>DeepSeek 账号（${CFG.key ? '已经填好，平时不用动' : '第一次用要先填'}）</summary><label for="key">DeepSeek key</label><input id="key" type="password" autocomplete="off" placeholder="sk-…" value="${esc(CFG.key)}"><p class="dim small">在 <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">DeepSeek 开放平台</a>创建，要先充值。key 只存在这个浏览器里，不会放进备份文件。</p>
 <div class="row"><button class="p" data-a="test">试一下能不能用</button></div>
 <details><summary>给家人用（对方不用填 key）</summary><p>先在上面填好 key，再复制专属链接发给家人。对方点开一次，key 就自动存好了。</p><p class="dim small">链接里带着你的 key，拿到链接的人都能用你的余额，所以只发给本人，不要发到群里。建议单独建一个 key，万一泄露，在 DeepSeek 后台删掉它就行。</p><div class="row"><button data-a="invite">复制专属链接</button></div><input id="inv" readonly hidden aria-label="专属链接"></details>
 <label for="writer">写正文用的模型</label><select id="writer"><option value="deepseek-v4-pro" ${CFG.writer === 'deepseek-v4-pro' ? 'selected' : ''}>V4 Pro（质量优先）</option><option value="deepseek-flash" ${CFG.writer === flash ? 'selected' : ''}>Flash（更便宜）</option></select>
-<label for="len">每章大约多少字</label><select id="len">${[2000, 2500, 3000, 4000].map(x => `<option ${+CFG.len === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
-<label for="fs">字号</label><select id="fs">${[[16, '标准'], [18, '大'], [21, '特大']].map(([v, l]) => `<option value="${v}" ${+CFG.fs === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
-<label for="lv">实时建议</label><select id="lv"><option value="1" ${CFG.live ? 'selected' : ''}>打开</option><option value="0" ${CFG.live ? '' : 'selected'}>关闭</option></select>
-<p class="dim small" style="margin-top:16px">这本书已经用了 ${B.tokens.toLocaleString()} 个 token（DeepSeek 按这个数量收费）。你写的想法和正文会发给 DeepSeek 处理。</p></div>`;
+<p class="dim small" style="margin-top:16px">这本书已经用了 ${B.tokens.toLocaleString()} 个 token（DeepSeek 按这个数量收费）。你写的想法和正文会发给 DeepSeek 处理。</p></details></div>`;
 function drawHead() {                           // 书架上是总导航，进了一本书换成这本书的导航
   if (tab === 'home') inBook = false; else if (tab !== 'set') inBook = true;
   const nav = (l, on) => `<nav id="nav">${l.map(([k, t]) => `<button data-a="tab" data-v="${k}" ${on === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav>`, t = B.title || '新书', h = $('#hd');
@@ -720,12 +729,12 @@ function draw() {
 
 /* ---------- 操作 ---------- */
 const phone = matchMedia('(pointer:coarse)').matches;
-const dl = async (name, text, type) => {
+const dl = async (name, text, type) => {          // 返回 false 表示对方取消了
   name = name.replace(/[\\/:*?"<>|]/g, '');
   if (phone && navigator.canShare) {
     const f = new File([text], type.includes('json') ? name.replace(/\.json$/, '.txt') : name, {type: 'text/plain'});
-    if (navigator.canShare({files: [f]})) { try { await navigator.share({files: [f]}); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+    if (navigator.canShare({files: [f]})) { try { await navigator.share({files: [f]}); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
+  } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); return true; };
 const sure = {};                                 // 危险操作点两次
 const twice = (k, msg) => { if (sure[k] > Date.now()) { delete sure[k]; return true; } sure[k] = Date.now() + 6000; say(msg + ' 确定的话，6 秒内再点一次。'); return false; };
 const allIssues = () => [...scan(B.cur), ...B.chapters[B.cur].issues];
@@ -788,7 +797,9 @@ const A = {
   txt: () => { const bad = finals().find(([c]) => hardOf(c)); if (bad) return say(`第 ${bad[1] + 1} 章里有一句像是 AI 说的话，请先处理再导出。`, true);
     dl((B.title || '小说') + '.txt', '\ufeff' + `${B.title}\n\n` + finals().map(([c, i]) => `第${i + 1}章 ${c.title}\n\n${c.text}`).join('\n\n\n'), 'text/plain;charset=utf-8'); },
   copy: async d => { const c = B.chapters[+d.i], t = `第${+d.i + 1}章 ${c.title}\n\n${c.text}`; try { await navigator.clipboard.writeText(t); say('复制好了。'); } catch { dl(`第${+d.i + 1}章.txt`, '\ufeff' + t, 'text/plain;charset=utf-8'); } },
-  backup: () => dl(`${B.title || '小说'}-备份.json`, JSON.stringify({app: 'novel-assistant', book: B}), 'application/json'),
+  backup: async () => { const b = B, n = b.chapters.filter(c => c.final).length; if (!await dl(`${b.title || '小说'}-备份.json`, JSON.stringify({app: 'novel-assistant', book: {...b, backupAt: n}}), 'application/json')) return; b.backupAt = n; if (B === b) { save(); if (!job) draw(); } },
+  inst: async () => { const e = askInst; if (!e) return; askInst = null; e.prompt(); try { if ((await e.userChoice).outcome === 'accepted') { CFG.noDesk = true; saveCfg(); } } catch { } draw(); },
+  noDesk: () => { CFG.noDesk = true; saveCfg(); draw(); },
   restore: () => $('#file').click(),
   gen: d => { HM.g = HM.g === d.g ? '' : d.g; document.querySelectorAll('.gens button').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === HM.g)); },
   start: () => { if (job) return say('请等 AI 做完再开新书。'); const {idea, g} = HM; A.newBook(); HM = {idea: '', g: ''}; B.idea = idea.trim(); B.genre = g; saveNow(); draw(); scrollTo(0, 0); if (B.idea) askLive('idea', 0); drawLive('idea'); },
