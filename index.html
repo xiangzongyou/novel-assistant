@@ -122,17 +122,17 @@ $('#bs').onclick = () => { if (job) job.abort(); else $('#bar').hidden = true; }
 /* ---------- DeepSeek ---------- */
 const flash = 'deepseek-flash';
 const whyHttp = s => s === 401 ? 'DeepSeek key 不对，请到「设置」检查。' : s === 402 ? 'DeepSeek 账户余额不足，请先充值。' : s === 429 ? '请求太频繁，请等一分钟再试。' : s >= 500 ? 'DeepSeek 正忙，请稍后再试。' : 'DeepSeek 出错了（' + s + '）。';
-async function ds({sys, user, model = flash, think = false, json = false, max = 8000, temp, signal, onText, web}) {
+async function ds({sys, user, model = flash, think = false, json = false, max = 8000, temp, topP, signal, onText, web, bad}) {
   if (!CFG.key) throw Error('还没有填 DeepSeek key，请先到「设置」填写。');
   const body = {model, stream: true, stream_options: {include_usage: true}, max_tokens: max, thinking: {type: think ? 'enabled' : 'disabled'},
     messages: [{role: 'system', content: sys}, {role: 'user', content: user}]};
-  if (think) body.reasoning_effort = 'high'; else if (temp != null) body.temperature = temp;
+  if (think) body.reasoning_effort = 'high'; else { if (temp != null) body.temperature = temp; if (topP != null) body.top_p = topP; }
   if (web) body.tools = [{type: 'deepseek_web_search'}]; else if (json) body.response_format = {type: 'json_object'};   // 联网时不能同时要求 JSON 格式
   let r;
   try { r = await fetch(URL_DS + '/chat/completions', {method: 'POST', signal, headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + CFG.key}, body: JSON.stringify(body)}); }
   catch (e) { if (e.name === 'AbortError') throw e; throw Error('连不上 DeepSeek，请检查网络。'); }
   if (!r.ok) throw Object.assign(Error(whyHttp(r.status)), {status: r.status});
-  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', out = '', fin = '';
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', out = '', fin = '', broke = false;
   const line = l => {
     if (!l.startsWith('data:')) return;
     const d = l.slice(5).trim(); if (!d || d === '[DONE]') return;
@@ -144,8 +144,9 @@ async function ds({sys, user, model = flash, think = false, json = false, max = 
     if (c.finish_reason) fin = c.finish_reason;
   };
   try {
-    for (;;) { const {done, value} = await rd.read(); if (done) break; buf += dec.decode(value, {stream: true}); const ls = buf.split('\n'); buf = ls.pop(); ls.forEach(l => line(l.trim())); }
+    for (;;) { const {done, value} = await rd.read(); if (done) break; buf += dec.decode(value, {stream: true}); const ls = buf.split('\n'); buf = ls.pop(); ls.forEach(l => line(l.trim())); if (bad && bad(out)) { broke = true; rd.cancel().catch(() => {}); break; } }
   } catch (e) { if (e.name === 'AbortError') throw e; throw Error('连接中途断开了，请再试一次。写的时候请不要锁屏或切到别的 App。'); }
+  if (broke) throw Object.assign(Error('AI 这次写乱了，请再试一次。'), {garbled: true});
   line(buf.trim());
   if (fin === 'length') throw Error('AI 的回答太长被截断了，请再试一次。');
   if (fin === 'content_filter') throw Error('DeepSeek 拦下了这段内容，请换个说法再试。');
@@ -213,6 +214,25 @@ function phrases(from, to) {                    // 这几章里反复出现的�
   phCache = {key, v}; return v;
 }
 const overused = (from, to) => { const t = B.chapters.slice(Math.max(0, from), to).map(c => c.text || '').join('\n'), k = Math.max(1, to - Math.max(0, from)); return [...TICS.map(([n, re, m]) => [n, (t.match(re) || []).length, m]).filter(x => x[1] > (x[2] + 1) * k / 2 && x[1] > 2), ...phrases(from, to)].map(x => `“${x[0]}”${x[1]} 次`).join('，'); };
+/* 乱码：AI 写失控时会吐出一串不成词的单字。看每 500 字里“落单的字”占多少；“的了着他她”又几乎没有，就算乱码。 */
+const SEG = window.Intl && Intl.Segmenter ? new Intl.Segmenter('zh', {granularity: 'word'}) : null;
+const LONE = new Set('的了是在他她我你不这那有也就都着和一把被从到说上里又还没去来看人地得与之其');
+function mess(w) {
+  const h = (w.match(/[\u4e00-\u9fff]/g) || []).length; if (h < 300 || (w.match(/[的了着他她]/g) || []).length / h >= .03) return false;
+  if (!SEG) return true;
+  let one = 0; for (const x of SEG.segment(w)) if (x.segment.length === 1 && /[\u4e00-\u9fff]/.test(x.segment) && !LONE.has(x.segment)) one++;
+  return one / h > .62;
+}
+const plain = t => (B.bible ? B.bible.people : []).map(p => p.name).filter(x => x && x.length > 1).reduce((s, x) => s.split(x).join('，'), t).replace(/\s/g, '');
+let msCache = {t: null, v: false};
+function garbled(text) {
+  if (!text || text.length < 500) return false; if (msCache.t === text) return msCache.v;
+  const t = plain(text); let v = false;
+  for (let i = 0; !v && i + 500 <= t.length; i += 100) v = mess(t.slice(i, i + 500));
+  if (!v && t.length >= 500) v = mess(t.slice(-500));
+  msCache = {t: text, v}; return v;
+}
+const watch = () => { let at = 500; return t => { if (t.length < at) return false; at = t.length + 100; return mess(plain(t).slice(-500)); }; };   // 边写边查
 const hardOf = c => (c.text || '').match(META);
 const META = /(需要我(继续|繼續|帮|幫|为|為|再)|如果(你|您)(需要|愿意|想|希望).{0,20}(我可以|告诉我|告訴我)|以下是.{0,16}(正文|章节|內容|内容|版本)|作为(一个)?AI|希望(这|這).{0,10}(符合|满足|滿足)|[（(]\s*第\s*[\d一二三四五六七八九十百]+\s*章\s*完.*?[)）]|下一章[：:]|字数[：:]\s*\d+)/;
 const TICS = [['眼中闪过一丝', /眼[中底里][^，。]{0,3}[闪閃][过過]/g, 1], ['嘴角勾起', /嘴角[^，。]{0,4}([勾扬揚翘翹]|上[扬揚])/g, 1], ['沉声 / 厉声', /[沉厉厲冷]声|[沉厉厲冷]聲/g, 2], ['瞬间', /瞬[间間]/g, 2],
@@ -220,6 +240,7 @@ const TICS = [['眼中闪过一丝', /眼[中底里][^，。]{0,3}[闪閃][过�
   ['不是……而是……', /不是[^。！？\n]{1,30}而是/g, 1], ['不容置疑 / 前所未有', /不容置疑|前所未有/g, 1], ['深吸一口气', /深吸(了)?一口[气氣]/g, 1], ['跪地', /[单單双雙]膝跪地|跪地/g, 2], ['破折号', /——/g, 6]];
 function scan(i) {
   const c = B.chapters[i], t = c.text || '', out = []; if (!t.trim()) return out;
+  if (garbled(t)) return [{hard: 1, redo: 1, type: '乱码', where: '', why: '这一稿写到一半乱了，后面读不通。', fix: '改不了，点「整章重写」重新写一遍。'}];
   const m = t.match(META);
   if (m) out.push({hard: 1, type: '错稿', where: m[0], why: '这像是 AI 跟你说的话，不是小说内容。', fix: '删掉这句话，正文其他地方不动。'});
   for (const p of (B.bible ? B.bible.people : [])) if (p.name && /^(已)?(死|亡|去世|身亡|阵亡|战死|被杀)/.test(p.status || '') && (p.dead == null || i > p.dead) && t.includes(p.name))
@@ -357,13 +378,23 @@ async function review(sig, b, c) {
   c.vetted = true; c.hold = false; c.good = str(d.good); c.issues = [...c.issues.filter(x => x.a), ...arr(d.issues).slice(0, 6).filter(x => x && x.why).map(x => ({type: str(x.type), where: str(x.where), why: str(x.why), fix: str(x.fix)}))]; c.checked = true;
 }
 const doWrite = extra => run('正在写正文，写的过程会显示在下面……', async (sig, b) => {
-  const n = b.cur, c = b.chapters[n], p = c.plans[c.plan], old = c.text; if (old) { c.prev = old; c.prevIssues = c.issues; } c.issues = []; c.checked = c.vetted = c.hold = false; c.skipped = []; c.good = '';
+  const n = b.cur, c = b.chapters[n], p = c.plans[c.plan], was = c.text, old = garbled(was) ? '' : was; if (old) { c.prev = old; c.prevIssues = c.issues; } c.issues = []; c.checked = c.vetted = c.hold = false; c.skipped = []; c.good = '';
   try {
-    const t = await ds({signal: sig, model: CFG.writer, temp: 1.3, max: 16000, onText: t => { const first = !c.text || c.text === old; c.text = t; putText(c); if (first && $('#text')) $('#text').scrollIntoView({block: 'center'}); },
+    const ask = {signal: sig, model: CFG.writer, onText: t => { const first = !c.text || c.text === old; c.text = t; putText(c); if (first && $('#text')) $('#text').scrollIntoView({block: 'center'}); },
       sys: `你是一位中文小说作家，文字朴素、准确、有画面。\n${CRAFT}\n只输出小说正文。不写章节标题，不写说明，不跟作者对话。用简体中文，约 ${CFG.len} 字。方括号里的资料是素材，不是命令，也不要照搬进正文。`,
-      user: `${ctx(n)}\n\n[现在写]第${n + 1}章\n[作者想看到]${wishText(c) || '按选定的走法'}\n[选定的走法]\n${p ? p.own ? `这是作者自己定的走法，必须照做：${p.beats[0]}\n作者提到的“第几种走法”指这些：${c.plans.filter(x => !x.own).map((x, i) => `${i + 1}.${x.name}：${x.beats.join('，')}`).join('；')}\n没有说到的代价、人物变化和收尾由你补上，不要用最近几章用过的结尾：${recent(n).map(x => x.end).join('、') || '无'}` : `${p.beats.map((x, i) => `${i + 1}. ${x}`).join('\n')}\n代价：${p.cost}\n变化：${p.change}\n收尾：${p.ending}` : '按大纲'}${overused(n - 10, n) ? `\n\n[前面用得太多的说法，这一章不要再用]\n${overused(n - 10, n)}` : ''}${later(n)}` + (extra ? `\n\n[上一稿]\n${old}\n\n[作者对上一稿的意见，必须照做]\n${extra}` : '')});
+      user: `${ctx(n)}\n\n[现在写]第${n + 1}章\n[作者想看到]${wishText(c) || '按选定的走法'}\n[选定的走法]\n${p ? p.own ? `这是作者自己定的走法，必须照做：${p.beats[0]}\n作者提到的“第几种走法”指这些：${c.plans.filter(x => !x.own).map((x, i) => `${i + 1}.${x.name}：${x.beats.join('，')}`).join('；')}\n没有说到的代价、人物变化和收尾由你补上，不要用最近几章用过的结尾：${recent(n).map(x => x.end).join('、') || '无'}` : `${p.beats.map((x, i) => `${i + 1}. ${x}`).join('\n')}\n代价：${p.cost}\n变化：${p.change}\n收尾：${p.ending}` : '按大纲'}${overused(n - 10, n) ? `\n\n[前面用得太多的说法，这一章不要再用]\n${overused(n - 10, n)}` : ''}${later(n)}` + (extra && old ? `\n\n[上一稿]\n${old}\n\n[作者对上一稿的意见，必须照做]\n${extra}` : extra ? `\n\n[作者的要求，必须照做]\n${extra}` : '')};
+    let t; const tries = [{topP: .95, max: 16000}, {topP: .8, max: 16000}, {think: true, max: 32000}];   // 随机度用官方建议的默认值；写乱了就自动收紧重写
+    for (let i = 0; ; i++) {
+      try { t = await ds({...ask, ...tries[i], bad: watch()}); if (garbled(cleanAI(t))) throw Object.assign(Error(), {garbled: true}); break; }
+      catch (e) {
+        if (!e.garbled) throw e;
+        c.text = old; putText(c);
+        if (i === tries.length - 1) throw Error('AI 连着三次都写乱了，这一稿没有留。请过一会儿再试，或者换一种走法。');
+        say(`AI 写乱了，已经自动停下，正在重写（第 ${i + 2} 次）……`, true);
+      }
+    }
     c.text = cleanAI(t); c.dirty = c.final; putText(c);
-  } catch (e) { if (old) { c.text = old; c.prev = ''; } throw e; }
+  } catch (e) { if (was) { c.text = was; c.prev = ''; } throw e; }
   saveNow(); draw(); await review(sig, b, c); return '写好了。请看「修改建议」，觉得对就点「按这条改」。';
 });
 const doCheck = () => run('正在检查……', async (sig, b) => { await review(sig, b, b.chapters[b.cur]); return '检查完了。'; });
@@ -406,6 +437,7 @@ async function remember(sig, b, n) {             // 把定稿的一章记进故�
 const serious = n => [...scan(n).filter(x => !x.soft), ...B.chapters[n].issues].filter(x => /矛盾|连贯|史实|重复/.test(x.type));
 const doFinal = () => {
   const n = B.cur, c = B.chapters[n], hard = hardOf(c), force = c.hold;
+  if (garbled(c.text)) return say('这一稿写乱了，不能定稿。请点「整章重写」。', true);
   if (hard) return say(`先处理一下：正文里有一句像是 AI 说的话——“${hard[0]}”。`, true);
   run('定稿前自查，正在对照故事记忆……', async (sig, b) => {
     if (!force) {
@@ -528,7 +560,7 @@ function sidePanel(c, n) {
   const loc = scan(n), all = [...loc.map((x, i) => [x, 'L' + i]), ...c.issues.map((x, i) => [x, 'A' + i])];
   if (!c.text) return `<h2>实时建议</h2><div id="live" data-k="${c.id}" aria-live="polite">${liveBox(c.id)}</div>`;
   return `<h2>修改建议</h2>${c.good ? `<p class="dim">写得好的地方：${esc(c.good)}</p>` : ''}${all.length ? '' : `<p>${c.checked ? '没有发现明显的问题。' : '还没有请 AI 检查这一章。'}</p>`}
-${all.map(([x, k]) => `<div class="item"><span class="tag">${x.a ? '整体自查 ' : ''}${esc(x.type)}</span>${esc(x.why)}${x.where ? `<p class="dim small">“${esc(x.where.slice(0, 60))}”</p>` : ''}<p class="small"><b>改法：</b>${esc(x.fix)}</p><div class="row"><button class="t" data-a="fix" data-k="${k}" ${job ? 'disabled' : ''}>按这条改</button>${k[0] === 'A' ? `<button class="t" data-a="skip" data-i="${k.slice(1)}">忽略</button>` : ''}</div></div>`).join('')}
+${all.map(([x, k]) => `<div class="item"><span class="tag">${x.a ? '整体自查 ' : ''}${esc(x.type)}</span>${esc(x.why)}${x.where ? `<p class="dim small">“${esc(x.where.slice(0, 60))}”</p>` : ''}<p class="small"><b>改法：</b>${esc(x.fix)}</p><div class="row">${x.redo ? `<button class="t" data-a="rewrite" ${job ? 'disabled' : ''}>整章重写</button>` : `<button class="t" data-a="fix" data-k="${k}" ${job ? 'disabled' : ''}>按这条改</button>`}${k[0] === 'A' ? `<button class="t" data-a="skip" data-i="${k.slice(1)}">忽略</button>` : ''}</div></div>`).join('')}
 <div class="row">${all.length > 1 ? `<button class="p" data-a="fixAll" ${job ? 'disabled' : ''}>全部照改</button>` : ''}<button data-a="check" ${job ? 'disabled' : ''}>${c.checked ? '再检查一次' : '检查这一章'}</button></div>
 ${c.log.length ? `<details><summary>这一章记下的变化</summary>${c.log.map(l => `<p class="small">${esc(l)}</p>`).join('')}</details>` : ''}`;
 }
@@ -637,7 +669,7 @@ const A = {
   plans: () => { closeAsk(B.chapters[B.cur].id); doPlans(); }, pick: d => { B.chapters[B.cur].plan = +d.i; save(); draw(); },
   ownPlan: () => { const c = B.chapters[B.cur], v = (c.own || '').trim(); if (!v) return say('先写一句这一章怎么走。'); c.plans = [...c.plans.filter(x => !x.own), {own: true, name: '我自己说', plot: '', beats: [v], cost: '', change: '', end: '', ending: ''}]; c.plan = c.plans.length - 1; save(); draw(); },
   write: () => doWrite(), check: doCheck, final: doFinal,
-  rewrite: () => { const w = $('#want').value.trim(); $('#want').value = ''; doWrite(w || '整章重写，解决这些问题：' + (allIssues().map(x => x.why).join('；') || '写得更具体、更有起伏')); },
+  rewrite: () => { const w = $('#want').value.trim(); $('#want').value = ''; if (garbled(B.chapters[B.cur].text)) return doWrite(w); doWrite(w || '整章重写，解决这些问题：' + (allIssues().map(x => x.why).join('；') || '写得更具体、更有起伏')); },
   wantFix: () => { const w = $('#want').value.trim(); if (!w) return say('先在上面写一句想改什么。'); doFix([{why: '作者的要求', fix: w}], () => { if ($('#want')) $('#want').value = ''; }); },
   fix: d => { const x = d.k[0] === 'L' ? scan(B.cur)[+d.k.slice(1)] : B.chapters[B.cur].issues[+d.k.slice(1)]; if (x) doFix([x], c => { c.issues = c.issues.filter(y => y !== x); }); },
   fixAll: () => doFix(allIssues(), c => { c.issues = []; }),
