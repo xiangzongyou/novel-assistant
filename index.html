@@ -4,62 +4,68 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>小说写作助手</title>
-<meta name="theme-color" content="#1f3f73">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#1f222a" media="(prefers-color-scheme:dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="写小说">
 <style>
-:root{--bg:#fff;--soft:#eef2f8;--ink:#17233a;--dim:#53617a;--line:#cbd5e4;--main:#1f3f73;--on:#fff;--red:#b8321f;--redbg:#fdeeea;--ok:#1c6b52;--fs:18px;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#121a28;--soft:#1c2739;--ink:#edf1f8;--dim:#a9b6cc;--line:#3a4962;--main:#9dbcf0;--on:#10203a;--red:#ff9d8a;--redbg:#3a211e;--ok:#7fd0b4;color-scheme:dark}}
+@font-face{font-family:"Novel Serif";src:url(serif.woff2) format("woff2");font-weight:900;font-display:swap}
+:root{--bg:#f2f3f1;--soft:#fff;--card:#fff;--mute:#f6f7f5;--ink:#1c1f24;--dim:#5b616b;--line:#cfd3d1;--main:#3445a4;--on:#fff;--tint:#dfe3f7;--tink:#2a3890;--red:#b23423;--redbg:#fbeeea;--se:"Novel Serif","Noto Serif SC","Songti SC","PingFang SC","Microsoft YaHei",serif;--fs:18px;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#14161b;--soft:#1f222a;--card:#1f222a;--mute:#272b34;--ink:#eceef2;--dim:#a9afbb;--line:#434855;--main:#a9b5f5;--on:#171c3a;--tint:#30376a;--tink:#dfe3ff;--red:#ff9d8a;--redbg:#3a211e;color-scheme:dark}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:var(--fs)/1.7 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;overflow-x:clip}
-header{background:var(--main);color:var(--on);padding:12px max(16px,3vw) 0;position:sticky;top:0;z-index:5}
-header .top{display:flex;gap:12px;align-items:center;justify-content:space-between}
-header b{font-size:1.15em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-nav{display:flex;gap:4px;overflow-x:auto;margin-top:8px}
-nav button{background:none;border:0;color:inherit;opacity:.8;padding:10px 16px;border-radius:8px 8px 0 0;white-space:nowrap}
-nav button[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1;font-weight:700}
-main{max-width:1280px;margin:auto;padding:24px max(16px,3vw) 90px}
-h1{font-size:1.6em;line-height:1.25;margin:0 0 6px}h2{font-size:1.2em;margin:0 0 8px}h3{font-size:1.05em;margin:0 0 4px}
-p{margin:0 0 12px}.dim{color:var(--dim)}.small{font-size:.86em}
+body{background:var(--bg);color:var(--ink);font:var(--fs)/1.7 "Noto Sans SC","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+h1,h2,h3,.logo,header b{font-family:var(--se);font-weight:900}
+header{background:var(--card);padding:10px max(16px,3vw);position:sticky;top:0;z-index:5;display:flex;gap:16px;align-items:center}
+.bh{display:flex;gap:14px;align-items:center;border:0;background:none;color:inherit;padding:0;text-align:left;flex:0 1 auto}.bh .cov{width:46px;flex:none;box-shadow:none}
+header b{font-size:1.25em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav{display:flex;gap:4px;margin-left:auto;flex:none}.hb{display:flex;gap:8px;flex:none}
+nav button{background:none;border:0;color:inherit;padding:8px 18px;border-radius:99px;white-space:nowrap}
+nav button[aria-current=page]{background:var(--tint);color:var(--tink);font-weight:700}
+main{max-width:1280px;margin:auto;padding:28px max(16px,3vw) 90px}
+h1{font-size:1.6em;line-height:1.3;margin:0 0 6px}h2{font-size:1.25em;margin:0 0 8px}h3{font-size:1.08em;margin:0 0 4px}
+p{margin:0 0 12px}.dim{color:var(--dim)}.small{font-size:.86em}a{color:var(--main)}
 button,input,select,textarea{font:inherit;color:inherit}
-button{min-height:46px;border:1px solid var(--main);background:transparent;color:var(--main);border-radius:8px;padding:6px 18px;cursor:pointer}
+button{min-height:46px;border:1px solid var(--main);background:var(--card);color:var(--main);border-radius:10px;padding:6px 18px;cursor:pointer}
 button.p{background:var(--main);color:var(--on);font-weight:700}
 button.t{border-color:var(--line);min-height:44px;padding:4px 12px;font-size:.9em}
 button.d{color:var(--red);border-color:var(--red)}
 button:disabled{opacity:.45;cursor:default}
-header button.t{color:inherit;border-color:currentColor;flex:none}
+header button.t{color:inherit}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
-textarea,input,select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px}
+textarea,input,select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.side textarea,.side input,.opt textarea,.opt input{background:var(--mute)}
 input,select{min-height:46px}
 textarea{line-height:1.8;resize:vertical;display:block}
 label{display:block;font-weight:600;margin:14px 0 4px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
 .two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px;align-items:start}
 .write{display:grid;grid-template-columns:190px minmax(0,1fr) 340px;gap:24px;align-items:start}
-.side{background:var(--soft);border-radius:12px;padding:18px}
-.write .side{position:sticky;top:120px;max-height:calc(100vh - 210px);overflow:auto}
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:16px 0}
-.opt{border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:6px}
-.opt.own{border-style:dashed;border-color:var(--main)}button.own{border-style:dashed;border-color:var(--main)}
-.opt.on{border:3px solid var(--main);padding:16px}.opt p{margin:0}.opt button{margin-top:auto}
+.side{background:var(--card);border-radius:16px;padding:22px}
+.write .side{position:sticky;top:104px;max-height:calc(100vh - 190px);overflow:auto}.write section .side{position:static;max-height:none}
+.three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
+.opt{background:var(--card);border:1px solid transparent;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:6px}
+.opt.own{border:1px dashed var(--main)}button.own{border-style:dashed;border-color:var(--main)}
+.opt.on{border:3px solid var(--main);padding:18px}.opt p{margin:0}.opt>button{margin-top:auto}.opt>p:last-of-type{margin-bottom:8px}
+.hd{display:flex;gap:12px;align-items:center;margin-bottom:4px}.hd h3{margin:0}.ic{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:50%;background:var(--tint);color:var(--tink);font-weight:700}
+.gi{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .item{border-top:1px solid var(--line);padding:12px 0}.item:first-of-type{border-top:0}
-.rules{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}.rtop{border-bottom:1px solid var(--line);margin-bottom:14px;padding-bottom:10px}.rtop label{margin-top:4px}.rule{background:var(--bg);border-radius:8px;padding:10px 12px;margin:8px 0}.rule p{margin:0}.rule .row{margin:6px 0 0}.okay{border-left:4px solid var(--main);padding:4px 12px;margin:12px 0}
+.rules{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}.rtop{border-bottom:1px solid var(--line);margin-bottom:14px;padding-bottom:10px}.rtop label{margin-top:4px}.rule{background:var(--mute);border-radius:10px;padding:10px 12px;margin:8px 0}.rule p{margin:0}.rule .row{margin:6px 0 0}.okay{border-left:4px solid var(--main);padding:4px 12px;margin:12px 0}
 .tag{display:inline-block;font-size:.8em;font-weight:700;color:var(--red);margin-right:8px}
-.warn{background:var(--redbg);border-radius:8px;padding:12px 16px;margin:12px 0}
-.jump{display:none;width:100%;margin-bottom:12px}#side{scroll-margin-top:130px}
-.chs{display:flex;flex-direction:column;gap:4px}
-.chs button{border:0;text-align:left;color:var(--ink);padding:6px 10px;line-height:1.4}
-.chs button.on{background:var(--soft);font-weight:700}
+.warn{background:var(--redbg);border-radius:10px;padding:12px 16px;margin:12px 0}
+.jump{display:none;width:100%;margin-bottom:12px}#side{scroll-margin-top:110px}
+.chs{display:flex;flex-direction:column;gap:4px;position:sticky;top:104px;max-height:calc(100vh - 190px);overflow:auto}
+.chs button{border:0;background:none;text-align:left;color:var(--ink);padding:8px 10px;line-height:1.4;flex:none}
+.chs button.on{background:var(--card);font-weight:700}
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
 .people .opt label{margin:6px 0 0;font-size:.86em}.people input{padding:6px 10px;min-height:44px}
 #bar{position:fixed;left:0;right:0;bottom:0;background:var(--main);color:var(--on);padding:12px max(16px,3vw) max(12px,env(safe-area-inset-bottom));display:flex;gap:16px;align-items:center;justify-content:space-between;z-index:9}
-#bar button{color:inherit;border-color:currentColor}
+#bar button{background:none;color:inherit;border-color:currentColor;flex:none}
 #bar[hidden]{display:none}
-#text{min-height:62vh;font-size:1.05em;line-height:2}
+#text{min-height:62vh;font-size:1.05em;line-height:2;padding:20px 24px}
 body.reading header{display:none}
 .rbar{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:8px;padding:8px 0;margin-top:-18px}
 .rbar button{flex:none}.rbar select{flex:1;padding:6px 10px}
@@ -70,14 +76,29 @@ body.reading header{display:none}
 .good{margin:0 0 14px;padding:0;list-style:none}.good li{padding-left:1.1em;position:relative}.good li:before{content:"";position:absolute;left:0;top:.68em;width:.4em;height:.4em;border-radius:50%;background:var(--main)}
 .steps{display:flex;gap:6px;margin:4px 0 8px}.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--main)}
 .stepname{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin:0 0 4px}
-summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--main);font-weight:600}
-@media(max-width:1080px){.write{grid-template-columns:minmax(0,1fr) 320px}.write .chs{grid-column:1/-1;flex-direction:row;overflow-x:auto}.chs button{flex:none}}
-@media(max-width:760px){.jump{display:block}#text{min-height:56vh}.two,.three,.write{grid-template-columns:minmax(0,1fr)}.write .side{position:static;max-height:none}main{padding-top:18px}nav button{padding:10px 11px}}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--main);font-weight:600;list-style:none}summary::-webkit-details-marker{display:none}
+summary:before{content:"";border:6px solid transparent;border-left-color:currentColor;margin-right:6px;flex:none}details[open]>summary:before{border-color:currentColor transparent transparent;margin:6px 10px 0 0}
+/* 封面 */
+.cov{display:block;position:relative;aspect-ratio:3/4;overflow:hidden;border-radius:4px 8px 8px 4px;box-shadow:inset 7px 0 6px -5px #0005,0 8px 16px -8px #0007;container-type:inline-size}.cov svg{position:absolute;inset:0;width:100%;height:100%}
+.cov em{position:absolute;left:9%;right:5%;top:7%;font:900 17.5cqw/1.15 var(--se);max-height:3.45em;overflow:hidden;overflow-wrap:anywhere}.cov em.m{font-size:16.5cqw}.cov em.l{font-size:14cqw}
+/* 书架 */
+.home{max-width:1100px;margin:auto}.hero{text-align:center;max-width:800px;margin:auto;padding:28px 0 40px}.hero h1{font-size:2.4em;margin-bottom:20px}.hero label{font-weight:400;color:var(--dim);margin-bottom:10px}
+.nr{display:flex;gap:10px;background:var(--card);border-radius:36px;padding:7px;box-shadow:0 8px 24px -14px #1c1f2466}.nr textarea{flex:1;border:0;background:none;resize:none;height:54px;min-height:54px;max-height:220px;line-height:1.6;padding:12px 18px;border-radius:30px}.nr button{flex:none;align-self:flex-end;border-radius:99px;min-height:54px;padding:8px 32px}
+.gens{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}.gens button{display:flex;align-items:center;gap:8px;border:0;border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,var(--bg));color:var(--ink);min-height:44px;padding:4px 16px}.gens button[aria-pressed=true]{background:var(--tint);color:var(--tink);font-weight:700}
+.cur{background:var(--card);border-radius:16px;padding:32px;display:grid;grid-template-columns:200px 1fr;gap:40px;align-items:center}.cur p,.cur h2{margin:0}.ct{display:flex;flex-direction:column;gap:10px;align-items:flex-start}.ct h2{font-size:1.9em;line-height:1.3;overflow-wrap:anywhere}.ct button{margin-top:6px}
+.pg{width:100%;max-width:520px;height:8px;border-radius:8px;background:color-mix(in srgb,var(--ink) 10%,var(--card));margin-top:6px}.pg i{display:block;height:100%;border-radius:8px;background:var(--main)}
+.sh{font-size:1.4em;margin:44px 0 16px}.shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.bk{display:flex;flex-direction:column;gap:14px;border:0;border-radius:16px;padding:28px 20px 22px;color:var(--ink);text-align:center;justify-content:flex-start}.bk .cov{width:66%;margin:0 auto;text-align:left}.bk strong,.bk small{display:block;line-height:1.5;overflow-wrap:anywhere}.bk small{color:var(--dim);font-size:.86em}
+@media(max-width:1080px){.write{grid-template-columns:minmax(0,1fr) 320px}.write .chs{grid-column:1/-1;flex-direction:row;position:static;max-height:none;overflow-x:auto}.shelf{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:860px){header.book{flex-wrap:wrap;gap:8px 10px;padding:10px 0 8px;top:-70px}.book .bh{margin-left:16px;flex:1;height:52px}.book .bh .cov{width:39px}.book .hb{margin-right:16px}.book nav{order:9;width:100%;margin:0;padding:0 8px;overflow-x:auto}.book nav button{flex:1;padding:8px 6px}}
+@media(max-width:760px){.jump{display:block}#text{min-height:56vh;padding:14px 16px}.two,.three,.write{grid-template-columns:minmax(0,1fr)}.write .side{position:static;max-height:none}main{padding-top:20px}
+.hero{padding:10px 0 30px}.hero h1{font-size:1.9em}.nr button{padding:8px 22px}.gens button{padding:4px 12px}.cur{grid-template-columns:104px 1fr;gap:18px;padding:20px 16px;align-items:start}.ct h2{font-size:1.35em}.ct{gap:6px}.shelf{grid-template-columns:1fr 1fr;gap:16px}.bk{padding:18px 10px}.bk .cov{width:74%}}
 </style>
 </head>
 <body>
-<header><div class="top"><b id="bt"></b><button class="t" data-a="tab" data-v="set">设置</button></div><nav id="nav"></nav></header>
+<header id="hd"></header>
 <main id="m"></main>
+<input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
 <div id="bar" role="status" aria-live="polite" hidden><span id="bm"></span><button id="bs" class="t"></button></div>
 <script>
 'use strict';
@@ -91,27 +112,53 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const URL_DS = 'https://api.deepseek.com';
 const CFG = Object.assign({key: '', writer: 'deepseek-v4-pro', len: 3000, live: true, fs: 18, rfs: 21}, load('novel-cfg', {}));
 const saveCfg = () => { localStorage.setItem('novel-cfg', JSON.stringify(CFG)); document.documentElement.style.setProperty('--fs', CFG.fs + 'px'); document.documentElement.style.setProperty('--rfs', CFG.rfs + 'px'); };
-const newBook = () => ({v: 1, id: uid(), title: '', idea: '', dirs: [], bible: null, ownDir: '', chapters: [], audits: [], rules: [], cur: 0, tokens: 0, backupAt: 0});
-let index = load('novel-index', []);          // [{id,title,del?}]，del 是删除时间，30 天内可以找回
+const newBook = () => ({v: 1, id: uid(), title: '', genre: '', idea: '', dirs: [], bible: null, ownDir: '', chapters: [], audits: [], rules: [], cur: 0, tokens: 0, backupAt: 0});
+let index = load('novel-index', []);          // [{id,title,g,s,at,del?}]，g 题材，s 写到哪（空白的书是空的），at 最后改动，del 是删除时间，30 天内可以找回
 const KEEP = 30 * 864e5;
 index = index.filter(x => { if (!x.del || Date.now() - x.del < KEEP) return true; localStorage.removeItem('novel-book-' + x.id); return false; });
 let delAt = 0;                                 // 删除确认框打开的时间
 let B = load('novel-book-' + localStorage.getItem('novel-cur'), null) || newBook();
-let tab = B.bible ? 'write' : 'idea', job = null, live = {}, liveCtl = null, liveTimer = 0, saveTimer = 0, msgTimer = 0, sideTimer = 0;
+let tab = 'home', inBook = false, HM = {idea: '', g: ''}, job = null, live = {}, liveCtl = null, liveTimer = 0, saveTimer = 0, msgTimer = 0, sideTimer = 0;
 
 function saveNow() {
   clearTimeout(saveTimer); saveTimer = 0;
   try {
     localStorage.setItem('novel-book-' + B.id, JSON.stringify(B));
     localStorage.setItem('novel-cur', B.id);
-    const t = B.title || '未命名的书', i = index.find(x => x.id === B.id);
-    if (i) i.title = t; else index.push({id: B.id, title: t});
+    let i = index.find(x => x.id === B.id); if (!i) index.push(i = {id: B.id});
+    Object.assign(i, {title: B.title || '未命名的书', g: genreOf(B), s: stage(B), at: Date.now()});
     localStorage.setItem('novel-index', JSON.stringify(index));
   } catch { say('存不下了：浏览器空间已满。请到「全书」先下载备份。', true); }
 }
 const save = () => { if (!saveTimer) saveTimer = setTimeout(saveNow, 400); };
 addEventListener('pagehide', saveNow);
 addEventListener('storage', e => { if (e.key === 'novel-book-' + B.id) say('这本书在另一个窗口也打开了，请只留一个窗口，免得互相覆盖。', true); });
+
+/* ---------- 题材和封面 ---------- */
+const ART = {
+  历史: ['#f1dfb4', '#1f3a3a', '<circle cx="176" cy="122" r="24" fill="#d2502f"/><path d="M0 230C40 190 60 150 88 150C116 150 124 196 160 182C190 170 206 140 240 160V320H0Z" fill="#7fb0a8"/><path d="M0 262C30 230 50 214 78 222C112 232 124 198 154 196C190 196 200 250 240 236V320H0Z" fill="#2f7f86"/><path d="M0 290C60 260 90 286 130 270C170 254 200 274 240 268V320H0Z" fill="#17555a"/><path d="M106 246h48v18h-48z" fill="#f6ead0"/><path d="M96 248C110 244 120 236 130 230C140 236 150 244 164 248Z" fill="#3b2a22"/>'],
+  科幻: ['#1b2a63', '#fff', '<circle cx="30" cy="130" r="2" fill="#fff"/><circle cx="60" cy="170" r="1.5" fill="#fff"/><circle cx="200" cy="110" r="2" fill="#fff"/><circle cx="214" cy="190" r="2" fill="#fff"/><circle cx="22" cy="220" r="1.5" fill="#fff"/><circle cx="120" cy="118" r="1.5" fill="#fff"/><circle cx="150" cy="196" r="54" fill="#f08a5d"/><path d="M150 142A54 54 0 0 1 150 250C176 226 176 166 150 142Z" fill="#d9663f"/><ellipse cx="150" cy="198" rx="92" ry="18" fill="none" stroke="#ffd9a0" stroke-width="7" transform="rotate(-16 150 198)"/><path d="M98 180A54 54 0 0 1 202 180L200 172A54 54 0 0 0 102 172Z" fill="#f08a5d"/><path d="M0 286C60 262 170 262 240 290V320H0Z" fill="#0f1a45"/><path d="M52 270C52 244 60 230 68 222C76 230 84 244 84 270Z" fill="#fff"/><circle cx="68" cy="248" r="6" fill="#5aa9e6"/><path d="M52 258L42 276H52ZM84 258L94 276H84Z" fill="#f0c24b"/>'],
+  悬疑: ['#1d4a4f', '#fff', '<path d="M0 320V150C40 120 200 120 240 150V320Z" fill="#12343a"/><path d="M40 320V206C40 156 200 156 200 206V320Z" fill="#0a2126"/><rect x="66" y="188" width="108" height="112" rx="20" fill="#e8c25a"/><rect x="78" y="202" width="38" height="40" rx="5" fill="#2a5a60"/><rect x="124" y="202" width="38" height="40" rx="5" fill="#2a5a60"/><path d="M140 242V222a8 8 0 0 1 14 0V242Z" fill="#0a2126"/><circle cx="147" cy="214" r="6" fill="#0a2126"/><rect x="66" y="252" width="108" height="8" fill="#c0452f"/><circle cx="84" cy="276" r="8" fill="#fffbe0"/><circle cx="156" cy="276" r="8" fill="#fffbe0"/><path d="M70 300L40 320H200L170 300Z" fill="#35666b"/>'],
+  言情: ['#f7b7b2', '#5b1f38', '<rect x="60" y="126" width="120" height="150" rx="60" fill="#fff3e4"/><path d="M120 126V276M60 200H180" stroke="#e79a94" stroke-width="5"/><path d="M0 276H240V320H0Z" fill="#b8445a"/><path d="M102 236H138L132 280H108Z" fill="#3f6fa8"/><path d="M120 238C118 214 112 200 104 190M120 238C122 210 130 198 140 184M120 238V186" stroke="#3f7a57" stroke-width="4" fill="none"/><path d="M92 176C92 194 116 196 114 176L108 182L103 172L98 182ZM128 172C128 190 152 192 152 170L146 178L140 168L134 178ZM108 168C108 188 132 188 132 168L126 176L120 164L114 176Z" fill="#d9304f"/>'],
+  奇幻: ['#7bc5d6', '#12354a', '<path d="M20 160C40 144 60 156 66 160ZM170 140C190 124 214 134 224 142Z" fill="#fff"/><path d="M52 240C90 226 160 226 192 240C176 268 150 270 134 304C120 296 116 280 98 274C80 270 64 262 52 240Z" fill="#7a5a48"/><path d="M52 240C90 226 160 226 192 240C160 254 90 254 52 240Z" fill="#5c9e59"/><path d="M92 238V190H152V238Z" fill="#f4ead8"/><path d="M84 238V174H104V238ZM140 238V174H160V238ZM112 200V152H132V200Z" fill="#fffaf0"/><path d="M80 176L94 146L108 176ZM136 176L150 146L164 176ZM107 154L122 122L137 154Z" fill="#c8432f"/><path d="M114 238V220a8 8 0 0 1 16 0V238Z" fill="#6d3f2c"/>'],
+  都市: ['#f3b14c', '#3a1f1a', '<circle cx="60" cy="170" r="30" fill="#fff0c9"/><path d="M0 214H34V190H70V320H0Z" fill="#d9803a"/><path d="M150 176H196V206H240V320H150Z" fill="#d9803a"/><path d="M56 320V160H108V320Z" fill="#7b3145"/><path d="M116 320V196H160V320Z" fill="#53203a"/><path d="M168 320V226H214V320Z" fill="#7b3145"/><rect x="66" y="174" width="9" height="12" fill="#ffe08a"/><rect x="84" y="174" width="9" height="12" fill="#ffe08a"/><rect x="66" y="198" width="9" height="12" fill="#ffe08a"/><rect x="84" y="222" width="9" height="12" fill="#ffe08a"/><rect x="66" y="246" width="9" height="12" fill="#ffe08a"/><rect x="84" y="246" width="9" height="12" fill="#ffe08a"/><rect x="126" y="212" width="9" height="12" fill="#ffe08a"/><rect x="142" y="236" width="9" height="12" fill="#ffe08a"/><rect x="126" y="260" width="9" height="12" fill="#ffe08a"/><rect x="178" y="242" width="9" height="12" fill="#ffe08a"/><rect x="196" y="242" width="9" height="12" fill="#ffe08a"/><rect x="178" y="268" width="9" height="12" fill="#ffe08a"/><path d="M0 300H240V320H0Z" fill="#2d1424"/>'],
+  别的: ['#c9d3ee', '#26306b', '<circle cx="120" cy="150" r="26" fill="#fff6d8"/><path d="M0 250C50 226 90 232 120 250C150 232 190 226 240 250V320H0Z" fill="#7f8fce"/><path d="M34 282C64 262 96 264 120 280C144 264 176 262 206 282V214C176 196 144 198 120 214C96 198 64 196 34 214Z" fill="#fffdf6"/><path d="M120 214V280" stroke="#b9c2e2" stroke-width="4"/><path d="M50 224C70 214 90 214 106 222M50 240C70 230 90 230 106 238M50 256C70 246 90 246 106 254M134 222C150 214 170 214 190 224M134 238C150 230 170 230 190 240" stroke="#c3cbe8" stroke-width="4" fill="none"/><path d="M34 282C64 262 96 264 120 280C144 264 176 262 206 282V292C176 274 144 276 120 292C96 276 64 274 34 292Z" fill="#3445a4"/>']};
+const GI = {
+  历史: '<path d="M4 11L16 4L28 11ZM7 14V24M13 14V24M19 14V24M25 14V24M4 27H28"/>',
+  科幻: '<circle cx="16" cy="16" r="7"/><path d="M8 20C3 24 3 27 8 25C16 22 24 14 27 9C28 5 25 5 21 9"/>',
+  悬疑: '<circle cx="14" cy="14" r="9"/><path d="M21 21L28 28M14 9a5 5 0 0 1 5 5"/>',
+  言情: '<path d="M16 27C4 18 4 8 11 8C14 8 16 11 16 12C16 11 18 8 21 8C28 8 28 18 16 27Z"/>',
+  奇幻: '<path d="M5 27L21 11M18 8L24 14M25 4V10M22 7H28M9 5V9M7 7H11"/>',
+  都市: '<path d="M5 28V12H14V28M14 28V5H26V28M9 17V17.100M9 22V22.100M18 11H22M18 16H22M18 21H22M3 28H29"/>',
+  别的: '<path d="M7 16H7.1M16 16H16.1M25 16H25.1" stroke-width="5"/>'};
+const GENRES = Object.keys(ART);
+const HINT = [['历史', /穿越到|皇帝|朝廷|王爷|太子|将军|大明|大唐|大宋|大清|三国|民国|年间|历史/], ['科幻', /星球|飞船|宇宙|太空|机器人|人工智能|外星|末世|科幻|时间循环/], ['悬疑', /凶手|命案|失踪|侦探|破案|尸体|悬疑|推理|一模一样/], ['奇幻', /魔法|修仙|仙门|妖|神仙|精灵|巨龙|灵气|异世界|奇幻|玄幻/], ['言情', /恋爱|爱上|前夫|前男友|前女友|结婚|离婚|暗恋|初恋|言情/], ['都市', /公司|创业|开店|城市|职场|老板|都市|小区/]];
+const genreOf = b => ART[b.genre] ? b.genre : b.bible && b.bible.hist ? '历史' : (HINT.find(([, re]) => re.test(`${b.title}${b.idea}${b.bible ? str(b.bible.pitch) + str(b.bible.era) : ''}`)) || ['别的'])[0];
+const genreLine = b => ART[b.genre] && b.genre !== '别的' ? `[题材]${b.genre}\n` : '';
+const cover = (g, t) => { const [bg, ink, pic] = ART[g] || ART['别的'], n = t.length; return `<span class="cov" style="background:${bg};color:${ink}" aria-hidden="true"><svg viewBox="0 0 240 320">${pic}</svg><em class="${n > 5 ? 'l' : n > 4 ? 'm' : ''}">${esc(t)}</em></span>`; };
+const icon = d => `<svg class="gi" viewBox="0 0 32 32" aria-hidden="true">${d}</svg>`;
+const blank = b => !b.title && !(b.idea || '').trim() && !b.bible && !b.chapters.length && !arr(b.dirs).length;
+const stage = b => { if (blank(b)) return ''; if (!b.bible) return '还在聊想法'; const n = b.chapters.reduce((m, c, i) => c.text ? i + 1 : m, 0); return n ? `写到第 ${n} 章` : '刚定好设定'; };
 
 function say(t, keep) {
   clearTimeout(msgTimer);
@@ -189,7 +236,7 @@ const CRAFT = `写作要求：
 11. 同一个动作、比喻或句式不要反复用。`;
 function ctx(n, full = 2) {                               // 第 n 章动笔前（从 0 起）需要知道的一切
   const b = B.bible, done = B.chapters.slice(0, n).filter(c => c.text), L = [];
-  L.push(`[书名]${B.title}`, `[作者的想法]${ideaText(B)}`);
+  L.push(`${genreLine(B)}[书名]${B.title}`, `[作者的想法]${ideaText(B)}`);
   if (b) L.push(`[一句话故事]${b.pitch}`, `[主角]${b.hero}`, `[时代与规则]${b.era}`, `[文风]${b.style}`, `[大致的结局走向，不要提前写出来]${b.ending || '还没定'}`,
     '[人物现状]\n' + b.people.map(p => `- ${p.name}｜${p.who}｜想要：${p.want}｜弱点：${p.weak}｜说话：${p.voice}｜现状：${p.status}`).join('\n'),
     '[不能写错的事实]\n' + b.facts.map(f => '- ' + f).join('\n'),
@@ -330,7 +377,7 @@ function askLive(k, wait = 2000, more) {
     const n = B.cur;
     try {
       const d = await dsJson({signal: me.signal, sys: EDITOR + `\n${idea ? ASK_IDEA + '\n' + (ASK_STEP[s.r] ? `这一轮聊「${ASK_STEP[s.r][0]}」，三件事是：${ASK_STEP[s.r][1]}不要问其他轮的内容，全部四轮是：${ASK_STEP.map(x => x[0]).join('、')}。` : '这一轮挑一两处作者还没聊到、又最让人好奇的地方，随意聊聊。') : ASK_WISH + '\n' + (WISH_STEP[s.r] || '这一轮挑一两处作者还没聊到的细节，随意聊聊。')}\n同一件事不要换个说法再问。问题和选项都不能和作者写过的内容冲突。只输出 JSON：{"good":["最抓人的一点，十四个字以内"],"risk":"只有作者写的内容真的前后打架时，才用商量的语气提一句；一般留空","enough":false,"asks":[{"q":"问题，三十字以内","tag":"概括这个问题的标签，二到六个字，例如：整体味道、叔侄关系、突发事件的含义","options":["具体答案","具体答案","具体答案"]}]}。good 给一到两条，risk 不超过二十五字，都用短句，不解释。asks 最多 3 个，互相独立，先答哪个都行；每个选项不超过 16 字；选项之间差别要大，作者可能同时选好几个。`,
-        user: (idea ? `[作者的故事想法]\n${b.idea}` : `${ctx(n)}\n\n[作者对第${n + 1}章的想法]\n${c.wish}`) + `\n\n[已经问过的，回答都写在上面的想法里]\n${s.log.join('\n') || '无'}\n\n[不要再问的]\n${s.skip.join('\n') || '无'}` + (more ? `\n\n[作者还想再聊聊，请再给一到三个问题，enough 写 false]` : '')});
+        user: (idea ? `${genreLine(b)}[作者的故事想法]\n${b.idea}` : `${ctx(n)}\n\n[作者对第${n + 1}章的想法]\n${c.wish}`) + `\n\n[已经问过的，回答都写在上面的想法里]\n${s.log.join('\n') || '无'}\n\n[不要再问的]\n${s.skip.join('\n') || '无'}` + (more ? `\n\n[作者还想再聊聊，请再给一到三个问题，enough 写 false]` : '')});
       const seen = new Set([...s.log, ...s.skip]);
       s.qs = arr(d.asks).slice(0, 3).map(q => ({q: str(q && q.q), tag: str(q && q.tag).replace(/[：:\n]/g, '').slice(0, 10), options: arr(q && q.options).slice(0, 4).map(str).filter(Boolean), a: []})).filter(q => q.q && !seen.has(q.q));
       s.good = (Array.isArray(d.good) ? d.good : [d.good]).map(str).filter(Boolean).slice(0, 2).join('\n'); s.risk = str(d.risk); s.enough = !s.qs.length; live[k] = {};
@@ -349,17 +396,18 @@ function nextAsk(k) {                           // 收下这一轮的回答，�
 /* ---------- 主要步骤 ---------- */
 const doDirs = () => run('正在想三个故事方向，大约一分钟……', async (sig, b) => {
   const d = await dsJson({signal: sig, think: true, model: CFG.writer, sys: EDITOR + `\n根据作者的想法，给三个差别明显的故事方向。每个方向都保留作者的核心创意。这是几百章的长篇，作者写下的每一条都要用上；没提到的由你补。作者说了结局就照作者的，没说就只给大致走向。只输出 JSON：{"dirs":[{"title":"书名","pitch":"一句话故事","hero":"主角是谁，想要什么，有什么弱点","cost":"主角要付出的代价","bond":"最牵动人心的一段人物关系","open":"第一章发生什么","reader":"哪类读者会喜欢，为什么","risk":"最难写好的地方"}]}`,
-    user: `[作者的想法]\n${ideaText(b)}` + (b.dirs.length ? `\n\n[已经给过的方向，请换新的]\n${b.dirs.map(x => x.pitch).join('\n')}` : '')});
+    user: `${genreLine(b)}[作者的想法]\n${ideaText(b)}` + (b.dirs.length ? `\n\n[已经给过的方向，请换新的]\n${b.dirs.map(x => x.pitch).join('\n')}` : '')});
   const list = arr(d.dirs).slice(0, 3).map(x => Object.fromEntries(['title', 'pitch', 'hero', 'cost', 'bond', 'open', 'reader', 'risk'].map(k => [k, str(x && x[k])])));
   if (!list.length) throw Error('AI 没有给出方向，请再试一次。'); b.dirs = list;
 });
 const person = p => ({name: str(p.name), who: str(p.who), want: str(p.want), weak: str(p.weak), voice: str(p.voice), status: str(p.status) || '活着'});
 const doBible = i => run('正在整理人物、规则和大纲，大约一分钟……', async (sig, b) => {
   const x = i < 0 ? {title: '', pitch: '', '作者自己说的方向（最优先）': b.ownDir} : b.dirs[i];
-  const d = await dsJson({signal: sig, think: true, model: CFG.writer, sys: EDITOR + `\n为选定的方向建立故事设定。这是几百章的长篇，作者写下的每一条都要落实到设定里，不能漏，也不能改掉；作者没提到、没想好的由你补全，让作者只需要看着改。ending 写大致的结局走向，作者说过就照作者的，没说就给一个留有余地的建议。要有四到七个主要人物，包括一个有道理的对手和至少一个反对主角的自己人；女性人物要有自己的目标。大纲写前十章，每章情节类型和结尾方式要有变化，主角在前十章至少有两次真正的失败。历史题材要写清开篇的确切年月、当时在位的是谁、关键人物当时的立场和处境；拿不准的事实在句末写“（待核对）”。historical 表示故事是否发生在真实的历史时期（穿越到真实朝代也算，架空的不算）。只输出 JSON：{"title":"书名","historical":true,"pitch":"一句话故事","hero":"主角是谁，想要什么，有什么弱点","era":"时代、地点和故事规则","ending":"大致的结局走向，两句话以内","style":"文风，具体到叙述人称、句子长短、语气","people":[{"name":"","who":"身份和与主角的关系","want":"","weak":"","voice":"说话习惯","status":"开篇时的处境，写明活着"}],"facts":["不能写错的事实：年月、地点、人数、规则"],"threads":["伏笔"],"outline":["第1章：发生什么；付出什么代价；怎么收尾"]}`,
-    user: `[作者的想法]\n${ideaText(b)}\n\n[选定的方向]\n${JSON.stringify(x)}` + (i < 0 ? `\n\n[前面给过的方向，作者可能会提到]\n${JSON.stringify(b.dirs)}` : '')});
+  const d = await dsJson({signal: sig, think: true, model: CFG.writer, sys: EDITOR + `\n为选定的方向建立故事设定。这是几百章的长篇，作者写下的每一条都要落实到设定里，不能漏，也不能改掉；作者没提到、没想好的由你补全，让作者只需要看着改。ending 写大致的结局走向，作者说过就照作者的，没说就给一个留有余地的建议。要有四到七个主要人物，包括一个有道理的对手和至少一个反对主角的自己人；女性人物要有自己的目标。大纲写前十章，每章情节类型和结尾方式要有变化，主角在前十章至少有两次真正的失败。历史题材要写清开篇的确切年月、当时在位的是谁、关键人物当时的立场和处境；拿不准的事实在句末写“（待核对）”。historical 表示故事是否发生在真实的历史时期（穿越到真实朝代也算，架空的不算）。genre 从这些里选最接近的一个：${GENRES.join('、')}。只输出 JSON：{"title":"书名","genre":"","historical":true,"pitch":"一句话故事","hero":"主角是谁，想要什么，有什么弱点","era":"时代、地点和故事规则","ending":"大致的结局走向，两句话以内","style":"文风，具体到叙述人称、句子长短、语气","people":[{"name":"","who":"身份和与主角的关系","want":"","weak":"","voice":"说话习惯","status":"开篇时的处境，写明活着"}],"facts":["不能写错的事实：年月、地点、人数、规则"],"threads":["伏笔"],"outline":["第1章：发生什么；付出什么代价；怎么收尾"]}`,
+    user: `${genreLine(b)}[作者的想法]\n${ideaText(b)}\n\n[选定的方向]\n${JSON.stringify(x)}` + (i < 0 ? `\n\n[前面给过的方向，作者可能会提到]\n${JSON.stringify(b.dirs)}` : '')});
   b.title = x.title || str(d.title) || '未命名'; b.bible = {pitch: str(d.pitch) || x.pitch, hero: str(d.hero) || x.hero, era: str(d.era), ending: str(d.ending), hist: d.historical === true, style: str(d.style), people: arr(d.people).filter(p => p && p.name).map(person), facts: arr(d.facts).map(str).filter(Boolean),
     threads: arr(d.threads).map(t => ({t: str(t), done: false})), outline: arr(d.outline).map(o => str(o).replace(/^第\s*\S{1,3}\s*章[：:]\s*/, ''))};
+  if (!b.genre && ART[str(d.genre)]) b.genre = str(d.genre);
   if (!b.chapters.length) b.chapters.push(newCh()); tab = 'bible';
   return '设定好了。请先看一遍，不对的地方直接改，然后去「写章节」。';
 });
@@ -539,18 +587,39 @@ function autoHist() {                           // 打开还没写的一章时�
 }
 
 /* ---------- 界面 ---------- */
-const TABS = [['idea', '1 想法'], ['bible', '2 设定'], ['write', '3 写章节'], ['book', '4 全书']];
+const TABS = [['idea', '想法'], ['bible', '设定'], ['write', '写章节'], ['book', '全书']];
 const V = {};
+function step(b) {                              // 正在写的这本：走到哪了，接着做什么
+  if (!b.bible) return {t: b.dirs.length ? '三个故事方向已经想好了，等你选一个' : '还在聊想法', b: '接着聊想法', v: 'idea'};
+  let n = Math.min(b.cur, b.chapters.length - 1); if (b.chapters[n] && b.chapters[n].final && !b.chapters[n].dirty) { const k = b.chapters.findIndex((c, i) => i > n && !c.final); if (k > 0) n = k; }
+  const c = b.chapters[n]; if (!c) return {t: '设定写好了，可以动笔了', b: '去看设定', v: 'bible'};
+  const k = c.text ? scan(n).length + c.issues.length : 0, no = `第 ${n + 1} 章`;
+  const [t, w] = c.final && !c.dirty ? [`${no}已定稿`, 100] : c.dirty ? [`${no}改过，要重新定稿`, 90] : c.text ? [`${no}草稿写好了，${k ? `有 ${k} 条修改建议` : c.checked ? '可以定稿了' : '还没检查'}`, c.checked ? 80 : 65] : c.plan >= 0 ? [`${no}选好了走法，可以开始写了`, 45] : c.plans.length ? [`${no}有三种走法等你选`, 30] : [`${no}还没写，先说说想看到什么`, 8];
+  return {t, w, n, b: `${c.text ? '接着写' : '去写'}${no}`, v: 'write'};
+}
+const chips = () => `<div class="gens" role="group" aria-label="题材，可以不选">${GENRES.map(g => `<button data-a="gen" data-g="${g}" aria-pressed="${HM.g === g}">${icon(GI[g])}${g}</button>`).join('')}</div>`;
+V.home = () => {
+  let old = false; for (const x of index) if (!x.del && x.s == null && x.id !== B.id) { const b = load('novel-book-' + x.id, null); x.s = b ? stage(b) : ''; x.g = b ? genreOf(b) : ''; old = true; }
+  if (old) localStorage.setItem('novel-index', JSON.stringify(index));
+  const now = !blank(B), s = now && step(B), t = B.title || '未命名的书', l = index.filter(x => !x.del && x.s && x.id !== B.id).sort((a, b) => (b.at || 0) - (a.at || 0)), del = index.filter(x => x.del && x.s !== '');
+  return `<div class="home"><section class="hero"><h1>今天写点什么？</h1><label for="ni">有新想法？说一句就能开一本书</label><div class="nr"><textarea id="ni" rows="1" placeholder="例如：邻居长得和她一样">${esc(HM.idea)}</textarea><button class="p" data-a="start">开始</button></div>${chips()}</section>
+${now ? `<section class="cur">${cover(genreOf(B), t)}<div class="ct"><p class="dim">正在写</p><h2>${esc(t)}</h2><p>${esc((B.bible && B.bible.pitch || B.idea).slice(0, 80))}</p>${s.w ? `<div class="pg" role="img" aria-label="这一章的进度"><i style="width:${s.w}%"></i></div>` : ''}<p class="dim small">${s.t}</p><button class="p" data-a="resume">${s.b}</button></div></section>` : ''}
+${l.length ? `<h2 class="sh">${now ? '其他的书' : '我的书'}</h2><div class="shelf">${l.map(x => `<button class="bk" data-a="open" data-id="${esc(x.id)}">${cover(x.g, x.title)}<span><strong>${esc(x.title)}</strong><small>${x.g && x.g !== '别的' ? x.g + '，' : ''}${esc(x.s)}</small></span></button>`).join('')}</div>` : ''}
+<div class="row" style="margin-top:36px"><button class="t" data-a="restore">从备份恢复一本书</button></div>
+${del.length ? `<details><summary>最近删除（可以找回）</summary>${del.map(x => `<div class="item"><p>${esc(x.title)} <span class="dim small">还会保留 ${Math.max(1, Math.ceil((x.del + KEEP - Date.now()) / 864e5))} 天</span></p><div class="row"><button class="t" data-a="undel" data-id="${esc(x.id)}">找回这本</button><button class="t d" data-a="purge" data-id="${esc(x.id)}">彻底删除</button></div></div>`).join('')}</details>` : ''}</div>`; };
+const PI = {pen: '<path d="M6 26L8 19L23 4L28 9L13 24Z M19 8L24 13"/>', 正面冲突: '<path d="M6 6L24 24M26 6L8 24M4 20L12 28M28 20L20 28"/>', 人物关系: '<circle cx="11" cy="11" r="4.5"/><circle cx="22" cy="13" r="3.8"/><path d="M3 27C4 19 18 19 19 27M20 21C25 19 29 22 29 27"/>', 查清真相: GI['悬疑'], 艰难抉择: '<path d="M16 28V18M16 18C16 12 7 14 7 6M16 18C16 12 25 14 25 6M3 9L7 5L11 9M21 9L25 5L29 9"/>', 布局谋划: '<path d="M5 8H27V26H5ZM5 14H27M12 8V26M19 14V26"/>', 失败受挫: '<path d="M4 8L12 17L17 12L27 24M27 16V24H19"/>', 日常与铺垫: '<path d="M6 12H22V20A6 6 0 0 1 16 26H12A6 6 0 0 1 6 20ZM22 14H25A3.500 3.500 0 0 1 25 21H22M11 4V8M17 4V8"/>'};
+const optHead = (i, t) => `<div class="hd"><span class="ic">${i}</span><h3>${t}</h3></div>`;
 V.idea = () => `<div class="two"><section><h1>先说说你的想法</h1><p class="dim">想到什么写什么，几句话就够。写不好没关系，正文由 AI 来写。</p>
 <label for="idea">故事想法</label><textarea id="idea" rows="11" placeholder="例如：她搬进新家，发现对门的邻居长得和自己一模一样，连小时候的疤都在同一个地方。什么题材都可以……">${esc(B.idea)}</textarea>
 <div class="row"><button class="p" data-a="dirs" ${job ? 'disabled' : ''}>${B.dirs.length ? '换三个故事方向' : '给我三个故事方向'}</button></div></section>
 <aside class="side"><h2>实时建议</h2><div id="live" data-k="idea" aria-live="polite">${liveBox('idea')}</div></aside></div>
-${B.dirs.length ? `<h2>选一个最喜欢的</h2><div class="three">${B.dirs.map((d, i) => `<article class="opt"><h3>${esc(d.title)}</h3><p>${esc(d.pitch)}</p><p><b>主角：</b>${esc(d.hero)}</p><p><b>代价：</b>${esc(d.cost)}</p><p><b>人物关系：</b>${esc(d.bond)}</p><p><b>开头：</b>${esc(d.open)}</p><p class="dim"><b>适合读者：</b>${esc(d.reader)}</p><p class="dim"><b>难点：</b>${esc(d.risk)}</p><button class="p" data-a="bible" data-i="${i}" ${job ? 'disabled' : ''}>就写这个</button></article>`).join('')}<article class="opt own"><h3>我自己说</h3><p>都不太对？说说你想要的故事。也可以把上面几个混着用，例如“第一个的主角，加第三个的结局”。</p><label for="ownDir">我想要的方向</label><textarea id="ownDir" rows="4">${esc(B.ownDir)}</textarea><button class="p" data-a="ownDir" ${job ? 'disabled' : ''}>按我说的写</button></article></div>` : ''}`;
+${B.dirs.length ? `<h2>选一个最喜欢的</h2><div class="three">${B.dirs.map((d, i) => `<article class="opt">${optHead(i + 1, esc(d.title))}<p>${esc(d.pitch)}</p><p><b>主角：</b>${esc(d.hero)}</p><p><b>代价：</b>${esc(d.cost)}</p><p><b>人物关系：</b>${esc(d.bond)}</p><p><b>开头：</b>${esc(d.open)}</p><p class="dim"><b>适合读者：</b>${esc(d.reader)}</p><p class="dim"><b>难点：</b>${esc(d.risk)}</p><button class="p" data-a="bible" data-i="${i}" ${job ? 'disabled' : ''}>就写这个</button></article>`).join('')}<article class="opt own">${optHead(icon(PI.pen), '我自己说')}<p>都不太对？说说你想要的故事。也可以把上面几个混着用，例如“第一个的主角，加第三个的结局”。</p><label for="ownDir">我想要的方向</label><textarea id="ownDir" rows="4">${esc(B.ownDir)}</textarea><button class="p" data-a="ownDir" ${job ? 'disabled' : ''}>按我说的写</button></article></div>` : ''}`;
 const area = (id, l, v, r = 3) => `<label for="${id}">${l}</label><textarea id="${id}" data-b="${id}" rows="${r}">${esc(v)}</textarea>`;
 const PF = [['name', '名字'], ['who', '身份'], ['want', '想要什么'], ['weak', '弱点'], ['voice', '怎么说话'], ['status', '现在的处境']];
 V.bible = () => { const b = B.bible; if (!b) return `<h1>还没有设定</h1><p>先在「想法」里选一个故事方向，这里会自动填好。</p><button class="p" data-a="tab" data-v="idea">去写想法</button>`;
   return `<h1>故事设定</h1><p class="dim">AI 根据你的想法写好了，你只要看一遍，哪里不对就直接改，会自动保存。每次动笔前，AI 都会先读这一页。</p>
-${area('title', '书名', B.title, 1)}${area('pitch', '一句话故事', b.pitch, 2)}${area('hero', '主角', b.hero)}${area('era', '时代与规则', b.era, 4)}${area('style', '文风', b.style)}${area('ending', '大致的结局（会边写边变，可以空着）', b.ending, 2)}
+${area('title', '书名', B.title, 1)}
+<label for="genre">题材（封面跟着变，AI 也会照着写）</label><select id="genre">${GENRES.map(g => `<option ${genreOf(B) === g ? 'selected' : ''}>${g}</option>`).join('')}</select>${area('pitch', '一句话故事', b.pitch, 2)}${area('hero', '主角', b.hero)}${area('era', '时代与规则', b.era, 4)}${area('style', '文风', b.style)}${area('ending', '大致的结局（会边写边变，可以空着）', b.ending, 2)}
 <label for="histOn">历史对照</label><select id="histOn"><option value="1" ${histOn() ? 'selected' : ''}>打开（故事发生在真实的历史时期）</option><option value="0" ${histOn() ? '' : 'selected'}>关闭（架空或现代故事）</option></select>
 <h2 style="margin-top:28px">人物</h2><p class="dim">这里只是开篇的主要人物。后面新出场的重要人物，每章定稿时会自动加进来。</p><div class="people">${b.people.map((p, i) => `<div class="opt">${PF.map(([k, l]) => `<label for="p${i}${k}">${l}</label><input id="p${i}${k}" data-p="${i}" data-k="${k}" value="${esc(p[k])}">`).join('')}<div class="row"><button class="t d" data-a="delP" data-i="${i}">删除这个人物</button></div></div>`).join('')}</div>
 <div class="row"><button data-a="addP">加一个人物</button></div>
@@ -594,11 +663,11 @@ V.write = () => {
 ${histOn() ? `<details ${c.text ? '' : 'open'} style="margin-top:14px"><summary>历史对照</summary><div class="side" id="hist" data-k="${c.id}" aria-live="polite">${histBox(c)}</div></details>` : ''}
 <label for="wish">这一章你想看到什么？</label><textarea id="wish" rows="3" placeholder="例如：让他第一次救人就救错了。也可以不填。">${esc(c.wish)}</textarea>
 <div class="row"><button class="${c.plans.length ? '' : 'p'}" data-a="plans" ${dis}>${c.plans.length ? '换三种走法' : '给我三种走法'}</button></div>
-${c.plans.length ? `<details ${c.text ? '' : 'open'}><summary>选一种走法${c.plan >= 0 ? `，已选“${esc(c.plans[c.plan].name)}”` : ''}</summary><div class="three" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))">${c.plans.map((p, i) => p.own ? '' : `<article class="opt ${c.plan === i ? 'on' : ''}"><h3>${esc(p.name)}</h3>${p.beats.map(x => `<p class="small">${esc(x)}</p>`).join('')}<p class="small"><b>代价：</b>${esc(p.cost)}</p><p class="small"><b>变化：</b>${esc(p.change)}</p><p class="small"><b>收尾：</b>${esc(p.ending)}</p>${used.includes(p.end) ? '<p class="small"><span class="tag">最近用过这种结尾</span></p>' : ''}<button class="t" data-a="pick" data-i="${i}">${c.plan === i ? '已选' : '选这个'}</button></article>`).join('')}<article class="opt own ${c.plans[c.plan] && c.plans[c.plan].own ? 'on' : ''}"><h3>我自己说</h3><p class="small">都不想选？说说这一章该怎么走，几个字也行，剩下的 AI 会补上。</p><label for="ownPlan">我想这样走</label><textarea id="ownPlan" rows="4">${esc(c.own)}</textarea><button class="t" data-a="ownPlan">${c.plans[c.plan] && c.plans[c.plan].own ? '已选' : '就这样走'}</button></article></div></details>` : ''}
+${c.plans.length ? `<details ${c.text ? '' : 'open'}><summary>选一种走法${c.plan >= 0 ? `，已选“${esc(c.plans[c.plan].name)}”` : ''}</summary><div class="three" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))">${c.plans.map((p, i) => p.own ? '' : `<article class="opt ${c.plan === i ? 'on' : ''}">${optHead(icon(PI[p.plot] || PI['人物关系']), esc(p.name))}${p.beats.map(x => `<p class="small">${esc(x)}</p>`).join('')}<p class="small"><b>代价：</b>${esc(p.cost)}</p><p class="small"><b>变化：</b>${esc(p.change)}</p><p class="small"><b>收尾：</b>${esc(p.ending)}</p>${used.includes(p.end) ? '<p class="small"><span class="tag">最近用过这种结尾</span></p>' : ''}<button class="t" data-a="pick" data-i="${i}">${c.plan === i ? '已选' : '选这个'}</button></article>`).join('')}<article class="opt own ${c.plans[c.plan] && c.plans[c.plan].own ? 'on' : ''}">${optHead(icon(PI.pen), '我自己说')}<p class="small">都不想选？说说这一章该怎么走，几个字也行，剩下的 AI 会补上。</p><label for="ownPlan">我想这样走</label><textarea id="ownPlan" rows="4">${esc(c.own)}</textarea><button class="t" data-a="ownPlan">${c.plans[c.plan] && c.plans[c.plan].own ? '已选' : '就这样走'}</button></article></div></details>` : ''}
 ${c.plan >= 0 && !c.text ? `<div class="row"><button class="p" data-a="write" ${dis}>开始写这一章</button></div>` : ''}
 <div class="row" style="justify-content:space-between"><label for="text" style="margin:0">正文</label><span id="count" class="dim small">${count(c)}</span></div>${c.text ? '<button class="p jump" data-a="jump">看修改建议</button>' : ''}
 <textarea id="text" ${job ? 'readonly' : ''} placeholder="AI 写的正文会出现在这里。也可以把已有的章节贴进来，再点「检查这一章」。">${esc(c.text)}</textarea>
-${c.text ? `<label for="want">还想改什么？用自己的话说</label><textarea id="want" rows="2" placeholder="例如：叔父太好说话了，让他先拒绝。"></textarea>
+${c.text ? `<label for="want">还想改什么？用自己的话说</label><textarea id="want" rows="2" placeholder="例如：他答应得太快了，让他先拒绝。"></textarea>
 <div class="row"><button data-a="wantFix" ${dis}>按我说的改</button><button data-a="rewrite" ${dis}>整章重写</button>${c.prev ? `<button data-a="undo" ${dis}>退回上一稿</button>` : ''}</div>
 <div class="row"><button class="p" id="fin" data-a="final" ${dis} ${c.final && !c.dirty ? 'disabled' : ''}>${c.hold ? '不改了，直接定稿' : c.final ? c.dirty ? '重新定稿' : '已定稿' : '这一章定稿'}</button>${c.final && n + 1 < B.chapters.length ? `<button data-a="go" data-i="${n + 1}">写下一章</button>` : ''}</div>` : ''}</section>
 <aside class="side" id="side">${sidePanel(c, n)}</aside></div>`;
@@ -606,15 +675,13 @@ ${c.text ? `<label for="want">还想改什么？用自己的话说</label><texta
 const finals = () => B.chapters.map((c, i) => [c, i]).filter(([c]) => c.final);
 V.book = () => { const f = finals(), dr = B.chapters.filter(c => c.text && !c.final).length, dt = f.filter(([c]) => c.dirty).length, words = f.reduce((s, [c]) => s + c.text.replace(/\s/g, '').length, 0);
   return `<h1>${esc(B.title || '未命名的书')}</h1><p>已定稿 ${f.length} 章，约 ${words} 字。${dr ? `还有 ${dr} 章草稿，不会导出。` : ''}${dt ? `有 ${dt} 章改过但没有重新定稿。` : ''}</p>
-<div class="row"><button class="p" data-a="read" ${readable().length ? '' : 'disabled'}>阅读全书</button><button data-a="txt" ${f.length ? '' : 'disabled'}>下载全书（TXT）</button><button data-a="backup">下载备份</button><button data-a="restore">从备份恢复</button><input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden></div>
-<p class="dim">稿子只存在这台设备的这个浏览器里。清理浏览器数据会丢失，请常下载备份。换设备时，也用备份文件搬过去。</p>
+<div class="row"><button class="p" data-a="read" ${readable().length ? '' : 'disabled'}>阅读全书</button><button data-a="txt" ${f.length ? '' : 'disabled'}>下载全书（TXT）</button><button data-a="backup">下载备份</button></div>
+<p class="dim">稿子只存在这台设备的这个浏览器里。清理浏览器数据会丢失，请常下载备份。换设备时，也用备份文件搬过去，在「书架」最下面恢复。</p>
 <h2 style="margin-top:28px">自查</h2><p class="dim">每章定稿前查一次；每满 10 章、每件大事有了结果，再把那几章连起来通读查一次。查前后冲突、上下文连贯、重复的情节和语句，还有故事记忆有没有漏。</p>${auditBox()}
 ${AUD().length ? `<details><summary>自查记录（${AUD().length} 次）</summary>${[...AUD()].reverse().map(a => `<div class="item"><b>${esc(label(a))}</b><p class="dim small">${new Date(a.at).toLocaleDateString('zh-CN')}，发现 ${a.found} 处，还剩 ${left(a).length} 处；补正 ${a.mem} 条记忆。${esc(a.good)}</p></div>`).join('')}</details>` : ''}
 ${f.length > 1 ? `<div class="row"><button data-a="auditNow" ${job ? 'disabled' : ''}>自查最近 ${Math.min(10, f.length)} 章</button></div>` : ''}
 ${f.map(([c, i]) => `<div class="item"><h3>第 ${i + 1} 章 ${esc(c.title)}</h3><p class="dim">${esc(c.summary)}</p><button class="t" data-a="copy" data-i="${i}">复制这一章</button></div>`).join('')}
-<h2 style="margin-top:32px">我的书</h2>${index.filter(x => !x.del).map(x => `<div class="row"><button data-a="open" data-id="${esc(x.id)}" ${x.id === B.id ? 'disabled' : ''}>${esc(x.title)}${x.id === B.id ? '（正在写）' : ''}</button></div>`).join('')}<div class="row"><button data-a="newBook">新写一本</button></div>
-${index.some(x => x.del) ? `<details><summary>最近删除（可以找回）</summary>${index.filter(x => x.del).map(x => `<div class="item"><p>${esc(x.title)} <span class="dim small">还会保留 ${Math.max(1, Math.ceil((x.del + KEEP - Date.now()) / 864e5))} 天</span></p><div class="row"><button class="t" data-a="undel" data-id="${esc(x.id)}">找回这本</button><button class="t d" data-a="purge" data-id="${esc(x.id)}">彻底删除</button></div></div>`).join('')}</details>` : ''}
-<div class="danger">${delAt ? `<div class="warn" id="delbox"><p><b>真的要删除《${esc(B.title || '未命名的书')}》吗？</b></p><p>里面有 ${readable().length} 章、约 ${readable().reduce((s, [c]) => s + c.text.replace(/\s/g, '').length, 0)} 字。删除后会在「最近删除」里保留 30 天，这段时间可以找回。</p><div class="row"><button class="p" data-a="delNo">不删，留着</button><button class="d" id="delOk" data-a="delBook" ${Date.now() < delAt + 3000 ? 'disabled' : ''}>确定删除</button></div></div>` : '<button class="t d" data-a="delAsk">删除正在写的这本</button>'}</div>`; };
+<div class="danger">${delAt ? `<div class="warn" id="delbox"><p><b>真的要删除《${esc(B.title || '未命名的书')}》吗？</b></p><p>里面有 ${readable().length} 章、约 ${readable().reduce((s, [c]) => s + c.text.replace(/\s/g, '').length, 0)} 字。删除后会在书架的「最近删除」里保留 30 天，这段时间可以找回。</p><div class="row"><button class="p" data-a="delNo">不删，留着</button><button class="d" id="delOk" data-a="delBook" ${Date.now() < delAt + 3000 ? 'disabled' : ''}>确定删除</button></div></div>` : '<button class="t d" data-a="delAsk">删除正在写的这本</button>'}</div>`; };
 const readable = () => B.chapters.map((c, i) => [c, i]).filter(([c]) => c.text.trim());
 V.read = () => { const l = readable(), at = Math.max(0, l.findIndex(([c]) => B.read && c.id === B.read.id)), [c, i] = l[at] || [], nx = l[at + 1], pv = l[at - 1];
   if (!c) return '<p>还没有可以读的章节。</p><button data-a="unread">返回</button>';
@@ -634,14 +701,20 @@ V.set = () => `<h1>设置</h1><div style="max-width:640px"><label for="key">Deep
 <label for="fs">字号</label><select id="fs">${[[16, '标准'], [18, '大'], [21, '特大']].map(([v, l]) => `<option value="${v}" ${+CFG.fs === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
 <label for="lv">实时建议</label><select id="lv"><option value="1" ${CFG.live ? 'selected' : ''}>打开</option><option value="0" ${CFG.live ? '' : 'selected'}>关闭</option></select>
 <p class="dim small" style="margin-top:16px">这本书已经用了 ${B.tokens.toLocaleString()} 个 token（DeepSeek 按这个数量收费）。你写的想法和正文会发给 DeepSeek 处理。</p></div>`;
+function drawHead() {                           // 书架上是总导航，进了一本书换成这本书的导航
+  if (tab === 'home') inBook = false; else if (tab !== 'set') inBook = true;
+  const nav = (l, on) => `<nav id="nav">${l.map(([k, t]) => `<button data-a="tab" data-v="${k}" ${on === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav>`, t = B.title || '新书', h = $('#hd');
+  h.className = inBook ? 'book' : '';
+  h.innerHTML = inBook ? `<div class="bh">${cover(genreOf(B), B.title)}<b id="bt">${B.title ? `《${esc(t)}》` : t}</b></div>${nav(TABS, tab === 'read' ? 'book' : tab)}<div class="hb"><button class="t" data-a="tab" data-v="home">书架</button><button class="t" data-a="tab" data-v="set">设置</button></div>` : `<b class="logo">小说写作助手</b>${nav([['home', '书架'], ['set', '设置']], tab)}`;
+}
 function draw() {
   oldAsk(B, 'idea'); B.chapters.forEach(c => oldAsk(c, 'wish'));
-  $('#bt').textContent = B.title ? `《${B.title}》` : '小说写作助手';
-  $('#nav').innerHTML = TABS.map(([k, l]) => `<button data-a="tab" data-v="${k}" ${(tab === 'read' ? 'book' : tab) === k ? 'aria-current="page"' : ''}>${l}</button>`).join('');
+  drawHead();
   const w = $('#want') ? $('#want').value : '';
   $('#m').innerHTML = (CFG.key || tab === 'set' || tab === 'read' ? '' : '<div class="warn">第一次用，请先填 DeepSeek key。<button class="t" data-a="tab" data-v="set">去设置</button></div>') + V[tab]();
   if (w && $('#want')) $('#want').value = w;
   document.body.classList.toggle('reading', tab === 'read'); if (tab === 'read') place();
+  const on = $('.chs .on'); if (on) { const l = on.parentNode; l.scrollTop = on.offsetTop - l.offsetTop - l.clientHeight / 2 + 30; l.scrollLeft = on.offsetLeft - l.offsetLeft - l.clientWidth / 2 + on.offsetWidth / 2; }
   autoHist();
 }
 
@@ -717,12 +790,15 @@ const A = {
   copy: async d => { const c = B.chapters[+d.i], t = `第${+d.i + 1}章 ${c.title}\n\n${c.text}`; try { await navigator.clipboard.writeText(t); say('复制好了。'); } catch { dl(`第${+d.i + 1}章.txt`, '\ufeff' + t, 'text/plain;charset=utf-8'); } },
   backup: () => dl(`${B.title || '小说'}-备份.json`, JSON.stringify({app: 'novel-assistant', book: B}), 'application/json'),
   restore: () => $('#file').click(),
-  open: d => { if (job) return say('请等 AI 做完再换书。'); delAt = 0; saveNow(); const b = load('novel-book-' + d.id, null); if (!b) return say('这本书打不开了。'); clearLive(); stopHist(); live = {}; B = b; tab = B.bible ? 'write' : 'idea'; saveNow(); draw(); },
-  newBook: () => { if (job) return say('请等 AI 做完再新写一本。'); delAt = 0; saveNow(); clearLive(); stopHist(); live = {}; B = newBook(); tab = 'idea'; saveNow(); draw(); },
+  gen: d => { HM.g = HM.g === d.g ? '' : d.g; document.querySelectorAll('.gens button').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === HM.g)); },
+  start: () => { if (job) return say('请等 AI 做完再开新书。'); const {idea, g} = HM; A.newBook(); HM = {idea: '', g: ''}; B.idea = idea.trim(); B.genre = g; saveNow(); draw(); scrollTo(0, 0); if (B.idea) askLive('idea', 0); drawLive('idea'); },
+  resume: () => { const s = step(B); if (s.n != null && !job) B.cur = s.n; A.tab({v: s.v}); },
+  open: d => { if (job) return say('请等 AI 做完再换书。'); delAt = 0; saveNow(); const b = load('novel-book-' + d.id, null); if (!b) return say('这本书打不开了。'); clearLive(); stopHist(); live = {}; B = b; tab = B.bible ? 'write' : 'idea'; saveNow(); draw(); scrollTo(0, 0); },
+  newBook: () => { if (job) return say('请等 AI 做完再新写一本。'); delAt = 0; saveNow(); clearLive(); stopHist(); live = {}; if (!blank(B)) B = newBook(); tab = 'idea'; saveNow(); draw(); },
   delAsk: () => { if (job) return say('请等 AI 做完。'); const at = delAt = Date.now(); draw(); $('#delbox').scrollIntoView({block: 'center'}); setTimeout(() => { if (delAt === at && $('#delOk')) $('#delOk').disabled = false; }, 3000); },
   delNo: () => { delAt = 0; draw(); },
   delBook: () => { if (job) return say('请等 AI 做完。'); if (!delAt || Date.now() < delAt + 2900) return; delAt = 0; saveNow(); const t = B.title || '未命名的书'; index.find(x => x.id === B.id).del = Date.now();
-    const nx = index.filter(x => !x.del).map(x => load('novel-book-' + x.id, null)).find(Boolean); clearLive(); stopHist(); live = {}; B = nx || newBook(); saveNow(); draw(); scrollTo(0, 0); say(`《${t}》已删除。想找回的话，在本页「最近删除」里。`, true); },
+    const nx = index.filter(x => !x.del).map(x => load('novel-book-' + x.id, null)).find(Boolean); clearLive(); stopHist(); live = {}; B = nx || newBook(); tab = 'home'; saveNow(); draw(); scrollTo(0, 0); say(`《${t}》已删除。想找回的话，在书架下面的「最近删除」里。`, true); },
   undel: d => { if (job) return say('请等 AI 做完再找回。'); const x = index.find(x => x.id === d.id); if (!x) return; delete x.del; A.open(d); say(`《${x.title}》找回来了。`); },
   purge: d => { const x = index.find(x => x.id === d.id); if (!x || !twice('purge' + d.id, `《${x.title}》彻底删除后就找不回来了。`)) return; localStorage.removeItem('novel-book-' + d.id); index = index.filter(y => y !== x); saveNow(); draw(); say('已经彻底删除。'); },
   invite: async () => { if (!CFG.key) return say('先在上面填 key。'); const u = HOME + '#key=' + encodeURIComponent(CFG.key); try { await navigator.clipboard.writeText(u); say('链接复制好了，只发给本人。'); } catch { const i = $('#inv'); i.hidden = false; i.value = u; i.select(); say('请长按下面的链接来复制。'); } },
@@ -732,6 +808,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-a]')
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.id === 'ownA') A.ownAskOk(e.target.dataset); });
 document.addEventListener('input', e => {
   const t = e.target, v = t.value, c = B.chapters[B.cur], b = B.bible, lines = () => v.split('\n').map(s => s.trim()).filter(Boolean);
+  if (t.id === 'ni') { HM.idea = v; t.style.height = ''; t.style.height = Math.min(220, t.scrollHeight) + 'px'; return; }
   if (t.id === 'rule') { RU.draft = v; return; }
   if (t.id === 'ruleE') { RU.edit = v; return; }
   if (t.id === 'ownDir') B.ownDir = v;
@@ -742,7 +819,7 @@ document.addEventListener('input', e => {
   else if (t.id === 'text') { c.text = v; c.vetted = c.hold = false; $('#count').textContent = count(c); { if (c.final) c.dirty = true; const f = $('#fin'); if (f) { f.disabled = false; f.textContent = c.final ? '重新定稿' : '这一章定稿'; } } clearTimeout(sideTimer); sideTimer = setTimeout(() => { if (job || !$('#text') || B.chapters[B.cur] !== c) return; if ($('#fin')) $('#side').innerHTML = sidePanel(c, B.cur); else { const e = $('#text'), a = e.selectionStart, y = e.scrollTop, on = document.activeElement === e; draw(); const x = $('#text'); if (on) { x.focus({preventScroll: true}); x.setSelectionRange(a, a); x.scrollTop = y; } } }, 1200); }
   else if (t.dataset.ev) B.chapters[+t.dataset.ev].events = lines();
   else if (t.dataset.p) b.people[+t.dataset.p][t.dataset.k] = v;
-  else if (t.dataset.b) { const k = t.dataset.b; if (k === 'title') { B.title = v.replace(/\n/g, ''); $('#bt').textContent = `《${B.title}》`; } else if (k === 'rules') B.rules = lines(); else if (k === 'facts' || k === 'outline') b[k] = lines(); else if (k === 'threads') b.threads = [...b.threads.filter(x => x.done), ...lines().map(x => ({t: x, done: false}))]; else b[k] = v; }
+  else if (t.dataset.b) { const k = t.dataset.b; if (k === 'title') { B.title = v.replace(/\n/g, ''); drawHead(); } else if (k === 'rules') B.rules = lines(); else if (k === 'facts' || k === 'outline') b[k] = lines(); else if (k === 'threads') b.threads = [...b.threads.filter(x => x.done), ...lines().map(x => ({t: x, done: false}))]; else b[k] = v; }
   else if (t.id === 'key') { CFG.key = v.trim(); saveCfg(); return; }
   else return;
   save();
@@ -750,6 +827,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   const t = e.target;
   if (t.id === 'rch') A.rgo({id: t.value});
+  else if (t.id === 'genre') { B.genre = t.value; save(); drawHead(); }
   else if (t.id === 'histOn') { B.bible.hist = t.value === '1'; save(); }
   else if (t.id === 'writer') { CFG.writer = t.value; saveCfg(); } else if (t.id === 'len') { CFG.len = +t.value; saveCfg(); } else if (t.id === 'fs') { CFG.fs = +t.value; saveCfg(); } else if (t.id === 'lv') { CFG.live = t.value === '1'; saveCfg(); }
   else if (t.id === 'file' && t.files[0]) {
