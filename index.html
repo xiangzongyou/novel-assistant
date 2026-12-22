@@ -184,7 +184,7 @@ const CRAFT = `写作要求：
 function ctx(n, full = 2) {                               // 第 n 章动笔前（从 0 起）需要知道的一切
   const b = B.bible, done = B.chapters.slice(0, n).filter(c => c.text), L = [];
   L.push(`[书名]${B.title}`, `[作者的想法]${ideaText(B)}`);
-  if (b) L.push(`[一句话故事]${b.pitch}`, `[主角]${b.hero}`, `[时代与规则]${b.era}`, `[文风]${b.style}`,
+  if (b) L.push(`[一句话故事]${b.pitch}`, `[主角]${b.hero}`, `[时代与规则]${b.era}`, `[文风]${b.style}`, `[大致的结局走向，不要提前写出来]${b.ending || '还没定'}`,
     '[人物现状]\n' + b.people.map(p => `- ${p.name}｜${p.who}｜想要：${p.want}｜弱点：${p.weak}｜说话：${p.voice}｜现状：${p.status}`).join('\n'),
     '[不能写错的事实]\n' + b.facts.map(f => '- ' + f).join('\n'),
     '[还没收回的伏笔]\n' + (b.threads.filter(t => !t.done).map(t => '- ' + t.t).join('\n') || '无'),
@@ -239,9 +239,9 @@ const cleanAI = t => t.replace(/^```\w*\n?|```$/g, '').replace(/^\s*(#+\s*)?第\
 function clearLive() { clearTimeout(liveTimer); if (liveCtl) { liveCtl.abort(); liveCtl = null; } }
 // 一轮问题全部答完才换下一轮。答案 a 是数组，可以多选。答完概括成“标签：答案”写进想法框，之后以想法框里的文字为准；
 // log 只记问过的问题，skip 是跳过的问题，都不再重复问
-const ROUNDS = {idea: 3, wish: 1};
+const ROUNDS = {idea: 4, wish: 1};
 const chOf = k => B.chapters.find(c => c.id === k) || {};
-const askOf = k => { const o = k === 'idea' ? B : chOf(k); return o.ask || (o.ask = {v: 2, r: 0, qs: [], log: [], skip: [], good: '', risk: '', enough: false}); };
+const askOf = k => { const o = k === 'idea' ? B : chOf(k); return o.ask || (o.ask = {v: 3, r: 0, qs: [], log: [], skip: [], good: '', risk: '', enough: false}); };
 const qaLine = x => `${x.tag || x.q.replace(/[？?]+$/, '')}：${x.a.join('；')}`;
 function addLines(text, qs) {                   // 同一个标签已经有一行，就接在那一行后面
   const L = text.trim() ? text.trim().split('\n') : [];
@@ -257,7 +257,8 @@ function putAnswers(k) {                        // 把这一轮的回答写进�
   s.log.push(...got.map(x => x.q)); s.skip.push(...s.qs.filter(x => !x.a.length).map(x => x.q)); s.qs = []; save(); return got.length;
 }
 function oldAsk(o, key) {                       // 上一版把回答存在别处，搬进想法框
-  const s = o.ask; if (!s || s.v === 2) return; s.v = 2;
+  const s = o.ask; if (!s || s.v === 3) return; const v = s.v; s.v = 3; if (key === 'idea' && s.r > 2) s.r = 2;   // 以前少问的两轮，点「还想再聊聊」能接着问
+  if (v === 2) return;
   o[key] = addLines(o[key] || '', arr(s.log).filter(x => x && x.a).map(x => ({q: str(x.q), a: [str(x.a)]}))); s.log = arr(s.log).map(x => str(x && x.q)); s.qs = arr(s.qs).map(x => ({...x, a: x.a ? [str(x.a)] : []}));
 }
 function liveBox(k) {
@@ -265,22 +266,26 @@ function liveBox(k) {
   if (!CFG.live) return '<p class="dim">实时建议已关闭，可以在「设置」里打开。</p>';
   if (L.wait) return `<p class="dim">${s.log.length ? '已经加进想法里了，正在根据你的回答往下想……' : '正在想……'}</p>`;
   const top = (L.err ? `<p class="warn">${esc(L.err)}</p>` : '') + (s.good ? `<p>${esc(s.good)}</p>` : '') + (s.risk ? `<p class="warn">${esc(s.risk)}</p>` : '');
-  if (s.enough) return top + `<p><b>${idea ? '聊到这里就可以开始了，去选故事方向吧。' : '这一章的想法够用了，可以选走法了。'}</b></p><p class="dim">${idea ? '结局和主旨不用现在想好，长篇会边写边长出来，随时能改。' : '细节交给 AI，写完还可以再改。'}</p><div class="row"><button class="p" data-a="${idea ? 'dirs' : 'plans'}">${idea ? '去选故事方向' : '去选走法'}</button><button class="t" data-a="askMore" data-k="${k}">还想再聊聊</button></div>`;
+  if (s.enough) return top + `<p><b>${idea ? '聊到这里就可以开始了，去选故事方向吧。' : '这一章的想法够用了，可以选走法了。'}</b></p><p class="dim">${idea ? '没想好的地方，AI 会在「设定」里先写好，你看着改就行。' : '细节交给 AI，写完还可以再改。'}</p><div class="row"><button class="p" data-a="${idea ? 'dirs' : 'plans'}">${idea ? '去选故事方向' : '去选走法'}</button><button class="t" data-a="askMore" data-k="${k}">还想再聊聊</button></div>`;
   if (!s.qs.length) return top + (L.err ? `<button class="t" data-a="askMore" data-k="${k}">再试一次</button>` : '<p class="dim">写上几句，停下来两秒，这里就会出现建议。用手机键盘上的话筒说出来也可以。</p>');
   const chip = (q, i, o, d) => `<button class="t ${q.a.includes(o) ? 'p' : ''}" aria-pressed="${q.a.includes(o)}" data-a="pickAsk" data-k="${k}" data-i="${i}" ${d}>${esc(o)}</button>`;
-  return top + '<p class="dim small">每个问题可以选好几个，再点一下就取消。</p>' + s.qs.map((q, i) => `<div class="item"><h3>${esc(q.q)}</h3><div class="row">${q.options.map((o, j) => chip(q, i, o, `data-j="${j}"`)).join('')}${q.a.map((o, m) => q.options.includes(o) ? '' : chip(q, i, o, `data-m="${m}"`)).join('')}<button class="t own" data-a="ownAsk" data-k="${k}" data-i="${i}">我自己说</button><button class="t ${q.pass ? 'p' : ''}" aria-pressed="${!!q.pass}" data-a="passAsk" data-k="${k}" data-i="${i}">还没想好</button></div>${L.own === i ? `<label for="ownA">你的答案</label><input id="ownA" data-k="${k}" data-i="${i}" enterkeyhint="done"><div class="row"><button class="t p" data-a="ownAskOk" data-k="${k}" data-i="${i}">就这样</button></div>` : ''}</div>`).join('') +
+  return top + `<p class="dim small">${idea && ASK_STEP[s.r] ? `第 ${s.r + 1} 轮，共 ${ROUNDS.idea} 轮：${ASK_STEP[s.r][0]}。` : ''}可以选好几个，再点一下就取消。没主意就选「还没想好」，AI 会先替你想一个。</p>` + s.qs.map((q, i) => `<div class="item"><h3>${esc(q.q)}</h3><div class="row">${q.options.map((o, j) => chip(q, i, o, `data-j="${j}"`)).join('')}${q.a.map((o, m) => q.options.includes(o) ? '' : chip(q, i, o, `data-m="${m}"`)).join('')}<button class="t own" data-a="ownAsk" data-k="${k}" data-i="${i}">我自己说</button><button class="t ${q.pass ? 'p' : ''}" aria-pressed="${!!q.pass}" data-a="passAsk" data-k="${k}" data-i="${i}">还没想好</button></div>${L.own === i ? `<label for="ownA">你的答案</label><input id="ownA" data-k="${k}" data-i="${i}" enterkeyhint="done"><div class="row"><button class="t p" data-a="ownAskOk" data-k="${k}" data-i="${i}">就这样</button></div>` : ''}</div>`).join('') +
     `<p class="dim small">${n === s.qs.length ? '答完这几个再往下走。' : n ? `还有 ${n} 个没答，答完再往下走。` : `都答完了。点继续，会概括成短句加进「${idea ? '故事想法' : '这一章你想看到什么'}」，在那里随时能改。`}</p><div class="row">${n ? `<button class="t" data-a="askSkip" data-k="${k}">${n === s.qs.length ? '换几个问题' : '剩下的不答了'}</button>` : `<button class="t p" data-a="askNext" data-k="${k}">答好了，继续</button>`}</div>`;
 }
 const drawLive = k => { const e = $('#live'); if (e && e.dataset.k === k) e.innerHTML = liveBox(k); };
 const ASK_IDEA = `你在陪作者聊一个刚冒出来的想法，像一个爱听故事的朋友，循循善诱。这会是几百章的长篇，作者现在不知道结局和主旨是正常的，故事会边写边长出来。
 怎么问：
 1. 从作者写下的画面、人物或刚才的回答接着往下问，让作者越聊越想写。可以先用半句话接住作者的话，例如“他既然要装傻，那……”。
-2. 不问结局、主旨、中心思想、最终目标，也不问“最大的阻碍是什么”这种填表式的大问题，不要逼作者下定论。
+2. 后面的「设定」全靠这些回答来写，所以每一轮要把该聊的都聊到：开头、后来的发展、结局都可以问，但口气是“你隐约觉得会怎样”，不逼作者下定论，作者随时可以选“还没想好”。不问主旨和中心思想，不用填表式的口气。
 3. 可以聊细节，但点到为止：每轮最多一个问题问细节，同一处细节只问一次，不往下深挖，不安排哪一章发生什么、谁在什么时候死。
 4. 选项是几种有意思的可能，各有各的味道，具体、有画面，不要全是对作者原话的换个说法，也不要把故事往某个道理上带。
 5. 作者自己写的内容当成已经定好的，不要劝作者改掉。
-聊得够开始写了，enough 写 true，asks 给空数组。`;
-const ASK_STEP = ['这一轮聊主角这个人和故事刚开始时的处境：他是什么脾气，睁开眼时是什么局面，心里最惦记什么。', '这一轮聊主角身边的人：他和谁最亲，谁会护着他，谁看他不顺眼，相处起来是什么样。', '这一轮聊故事的开头一段：先撞上什么麻烦，作者最想先看到什么样的场面，读起来是轻松、紧张还是揪心。'];
+每轮给三个问题，分别对应这一轮的三件事；作者已经写清楚的那件不要问，少问一个也可以。三件都清楚了，才把 enough 写 true，asks 给空数组。`;
+const ASK_STEP = [
+  ['主角和开头', '主角是什么脾气，心里最惦记什么；故事开始时他是什么处境；最先撞上什么麻烦。'],
+  ['身边的人和对手', '他和谁最亲，谁会护着他；谁跟他作对，为什么；身边的人里谁会让他为难。'],
+  ['后来怎么发展', '他打算一步步做成什么；中途大概会有什么大的转折，或者要付出什么；这个故事的规矩，例如历史能被改动多少、他有什么本事和限制。'],
+  ['读起来的感觉和结局', '读起来是热血、紧张、温情还是轻松；作者最想看到什么样的场面；隐约希望最后走向什么样的结局。']];
 const ASK_WISH = `现在是动笔前，只帮作者想清楚这一章：最想看到的一件事、读者读完该是什么心情、谁要为难或帮助主角。不要问以后章节的安排，也不要问资料里已经写明的事。作者说得够清楚时，enough 写 true，asks 给空数组。`;
 function askLive(k, wait = 2000, more) {
   clearLive(); const idea = k === 'idea', b = B, c = idea ? null : B.chapters.find(c => c.id === k), s = askOf(k), text = () => idea ? ideaText(b) : wishText(c);
@@ -290,11 +295,12 @@ function askLive(k, wait = 2000, more) {
     const me = liveCtl = new AbortController(); live[k] = {wait: me}; drawLive(k);
     const n = B.cur;
     try {
-      const d = await dsJson({signal: me.signal, sys: EDITOR + `\n${idea ? ASK_IDEA + '\n' + (ASK_STEP[s.r] || '这一轮挑一两处作者还没聊到、又最让人好奇的地方，随意聊聊。') : ASK_WISH}\n同一件事不要换个说法再问。问题和选项都不能和作者写过的内容冲突。只输出 JSON：{"good":"一句话说出这个想法最抓人的地方","risk":"只有作者写的内容真的前后打架时，才用商量的语气提一句；一般留空","enough":false,"asks":[{"q":"问题，三十字以内","tag":"概括这个问题的标签，二到六个字，例如：主角脾气、开头处境、身边的人","options":["具体答案","具体答案","具体答案"]}]}。asks 最多 3 个，互相独立，先答哪个都行；每个选项不超过 16 字，一句话说完；选项之间差别要大，作者可能同时选好几个。`,
+      const d = await dsJson({signal: me.signal, sys: EDITOR + `\n${idea ? ASK_IDEA + '\n' + (ASK_STEP[s.r] ? `这一轮聊「${ASK_STEP[s.r][0]}」，三件事是：${ASK_STEP[s.r][1]}不要问其他轮的内容，全部四轮是：${ASK_STEP.map(x => x[0]).join('、')}。` : '这一轮挑一两处作者还没聊到、又最让人好奇的地方，随意聊聊。') : ASK_WISH}\n同一件事不要换个说法再问。问题和选项都不能和作者写过的内容冲突。只输出 JSON：{"good":"一句话说出这个想法最抓人的地方","risk":"只有作者写的内容真的前后打架时，才用商量的语气提一句；一般留空","enough":false,"asks":[{"q":"问题，三十字以内","tag":"概括这个问题的标签，二到六个字，例如：主角脾气、开头处境、身边的人","options":["具体答案","具体答案","具体答案"]}]}。asks 最多 3 个，互相独立，先答哪个都行；每个选项不超过 16 字，一句话说完；选项之间差别要大，作者可能同时选好几个。`,
         user: (idea ? `[作者的故事想法]\n${b.idea}` : `${ctx(n)}\n\n[作者对第${n + 1}章的想法]\n${c.wish}`) + `\n\n[已经问过的，回答都写在上面的想法里]\n${s.log.join('\n') || '无'}\n\n[不要再问的]\n${s.skip.join('\n') || '无'}` + (more ? `\n\n[作者还想再聊聊，请再给一到三个问题，enough 写 false]` : '')});
       const seen = new Set([...s.log, ...s.skip]);
       s.qs = arr(d.asks).slice(0, 3).map(q => ({q: str(q && q.q), tag: str(q && q.tag).replace(/[：:\n]/g, '').slice(0, 10), options: arr(q && q.options).slice(0, 4).map(str).filter(Boolean), a: []})).filter(q => q.q && !seen.has(q.q));
       s.good = str(d.good); s.risk = str(d.risk); s.enough = !s.qs.length; live[k] = {};
+      if (idea && s.enough && s.r + 1 < ROUNDS.idea) { s.r++; s.enough = false; if (B === b) { liveCtl = null; return askLive(k, 0); } }   // 这一轮都清楚了，直接聊下一轮
     } catch (e) { if (e.name === 'AbortError') { if (live[k] && live[k].wait === me) { live[k] = {}; drawLive(k); } return; } live[k] = {err: e.message}; }
     if (liveCtl === me) liveCtl = null; if (B === b) { save(); drawLive(k); }
   }, wait);
@@ -308,7 +314,7 @@ function nextAsk(k) {                           // 收下这一轮的回答，�
 
 /* ---------- 主要步骤 ---------- */
 const doDirs = () => run('正在想三个故事方向，大约一分钟……', async (sig, b) => {
-  const d = await dsJson({signal: sig, think: true, model: CFG.writer, sys: EDITOR + `\n根据作者的想法，给三个差别明显的故事方向。每个方向都保留作者的核心创意。这是几百章的长篇，方向只管故事怎么开头、往哪边走、好看在哪里，不要写死结局。只输出 JSON：{"dirs":[{"title":"书名","pitch":"一句话故事","hero":"主角是谁，想要什么，有什么弱点","cost":"主角要付出的代价","bond":"最牵动人心的一段人物关系","open":"第一章发生什么","reader":"哪类读者会喜欢，为什么","risk":"最难写好的地方"}]}`,
+  const d = await dsJson({signal: sig, think: true, model: CFG.writer, sys: EDITOR + `\n根据作者的想法，给三个差别明显的故事方向。每个方向都保留作者的核心创意。这是几百章的长篇，作者写下的每一条都要用上；没提到的由你补。作者说了结局就照作者的，没说就只给大致走向。只输出 JSON：{"dirs":[{"title":"书名","pitch":"一句话故事","hero":"主角是谁，想要什么，有什么弱点","cost":"主角要付出的代价","bond":"最牵动人心的一段人物关系","open":"第一章发生什么","reader":"哪类读者会喜欢，为什么","risk":"最难写好的地方"}]}`,
     user: `[作者的想法]\n${ideaText(b)}` + (b.dirs.length ? `\n\n[已经给过的方向，请换新的]\n${b.dirs.map(x => x.pitch).join('\n')}` : '')});
   const list = arr(d.dirs).slice(0, 3).map(x => Object.fromEntries(['title', 'pitch', 'hero', 'cost', 'bond', 'open', 'reader', 'risk'].map(k => [k, str(x && x[k])])));
   if (!list.length) throw Error('AI 没有给出方向，请再试一次。'); b.dirs = list;
@@ -316,9 +322,9 @@ const doDirs = () => run('正在想三个故事方向，大约一分钟……', 
 const person = p => ({name: str(p.name), who: str(p.who), want: str(p.want), weak: str(p.weak), voice: str(p.voice), status: str(p.status) || '活着'});
 const doBible = i => run('正在整理人物、规则和大纲，大约一分钟……', async (sig, b) => {
   const x = i < 0 ? {title: '', pitch: '', '作者自己说的方向（最优先）': b.ownDir} : b.dirs[i];
-  const d = await dsJson({signal: sig, think: true, model: CFG.writer, sys: EDITOR + `\n为选定的方向建立故事设定。这是几百章的长篇，结局和主旨先不定，给后面留余地。要有四到七个主要人物，包括一个有道理的对手和至少一个反对主角的自己人；女性人物要有自己的目标。大纲写前十章，每章情节类型和结尾方式要有变化，主角在前十章至少有两次真正的失败。历史题材要写清开篇的确切年月、当时在位的是谁、关键人物当时的立场和处境；拿不准的事实在句末写“（待核对）”。historical 表示故事是否发生在真实的历史时期（穿越到真实朝代也算，架空的不算）。只输出 JSON：{"title":"书名","historical":true,"pitch":"一句话故事","hero":"主角是谁，想要什么，有什么弱点","era":"时代、地点和故事规则","style":"文风，具体到叙述人称、句子长短、语气","people":[{"name":"","who":"身份和与主角的关系","want":"","weak":"","voice":"说话习惯","status":"开篇时的处境，写明活着"}],"facts":["不能写错的事实：年月、地点、人数、规则"],"threads":["伏笔"],"outline":["第1章：发生什么；付出什么代价；怎么收尾"]}`,
+  const d = await dsJson({signal: sig, think: true, model: CFG.writer, sys: EDITOR + `\n为选定的方向建立故事设定。这是几百章的长篇，作者写下的每一条都要落实到设定里，不能漏，也不能改掉；作者没提到、没想好的由你补全，让作者只需要看着改。ending 写大致的结局走向，作者说过就照作者的，没说就给一个留有余地的建议。要有四到七个主要人物，包括一个有道理的对手和至少一个反对主角的自己人；女性人物要有自己的目标。大纲写前十章，每章情节类型和结尾方式要有变化，主角在前十章至少有两次真正的失败。历史题材要写清开篇的确切年月、当时在位的是谁、关键人物当时的立场和处境；拿不准的事实在句末写“（待核对）”。historical 表示故事是否发生在真实的历史时期（穿越到真实朝代也算，架空的不算）。只输出 JSON：{"title":"书名","historical":true,"pitch":"一句话故事","hero":"主角是谁，想要什么，有什么弱点","era":"时代、地点和故事规则","ending":"大致的结局走向，两句话以内","style":"文风，具体到叙述人称、句子长短、语气","people":[{"name":"","who":"身份和与主角的关系","want":"","weak":"","voice":"说话习惯","status":"开篇时的处境，写明活着"}],"facts":["不能写错的事实：年月、地点、人数、规则"],"threads":["伏笔"],"outline":["第1章：发生什么；付出什么代价；怎么收尾"]}`,
     user: `[作者的想法]\n${ideaText(b)}\n\n[选定的方向]\n${JSON.stringify(x)}` + (i < 0 ? `\n\n[前面给过的方向，作者可能会提到]\n${JSON.stringify(b.dirs)}` : '')});
-  b.title = x.title || str(d.title) || '未命名'; b.bible = {pitch: str(d.pitch) || x.pitch, hero: str(d.hero) || x.hero, era: str(d.era), hist: d.historical === true, style: str(d.style), people: arr(d.people).filter(p => p && p.name).map(person), facts: arr(d.facts).map(str).filter(Boolean),
+  b.title = x.title || str(d.title) || '未命名'; b.bible = {pitch: str(d.pitch) || x.pitch, hero: str(d.hero) || x.hero, era: str(d.era), ending: str(d.ending), hist: d.historical === true, style: str(d.style), people: arr(d.people).filter(p => p && p.name).map(person), facts: arr(d.facts).map(str).filter(Boolean),
     threads: arr(d.threads).map(t => ({t: str(t), done: false})), outline: arr(d.outline).map(o => str(o).replace(/^第\s*\S{1,3}\s*章[：:]\s*/, ''))};
   if (!b.chapters.length) b.chapters.push(newCh()); tab = 'bible';
   return '设定好了。请先看一遍，不对的地方直接改，然后去「写章节」。';
@@ -498,10 +504,10 @@ ${B.dirs.length ? `<h2>选一个最喜欢的</h2><div class="three">${B.dirs.map
 const area = (id, l, v, r = 3) => `<label for="${id}">${l}</label><textarea id="${id}" data-b="${id}" rows="${r}">${esc(v)}</textarea>`;
 const PF = [['name', '名字'], ['who', '身份'], ['want', '想要什么'], ['weak', '弱点'], ['voice', '怎么说话'], ['status', '现在的处境']];
 V.bible = () => { const b = B.bible; if (!b) return `<h1>还没有设定</h1><p>先在「想法」里选一个故事方向，这里会自动填好。</p><button class="p" data-a="tab" data-v="idea">去写想法</button>`;
-  return `<h1>故事设定</h1><p class="dim">AI 每次动笔前都会先读这一页。哪里不对就直接改，会自动保存。</p>
-${area('title', '书名', B.title, 1)}${area('pitch', '一句话故事', b.pitch, 2)}${area('hero', '主角', b.hero)}${area('era', '时代与规则', b.era, 4)}${area('style', '文风', b.style)}
+  return `<h1>故事设定</h1><p class="dim">AI 根据你的想法写好了，你只要看一遍，哪里不对就直接改，会自动保存。每次动笔前，AI 都会先读这一页。</p>
+${area('title', '书名', B.title, 1)}${area('pitch', '一句话故事', b.pitch, 2)}${area('hero', '主角', b.hero)}${area('era', '时代与规则', b.era, 4)}${area('style', '文风', b.style)}${area('ending', '大致的结局（会边写边变，可以空着）', b.ending, 2)}
 <label for="histOn">历史对照</label><select id="histOn"><option value="1" ${histOn() ? 'selected' : ''}>打开（故事发生在真实的历史时期）</option><option value="0" ${histOn() ? '' : 'selected'}>关闭（架空或现代故事）</option></select>
-<h2 style="margin-top:28px">人物</h2><div class="people">${b.people.map((p, i) => `<div class="opt">${PF.map(([k, l]) => `<label for="p${i}${k}">${l}</label><input id="p${i}${k}" data-p="${i}" data-k="${k}" value="${esc(p[k])}">`).join('')}<div class="row"><button class="t d" data-a="delP" data-i="${i}">删除这个人物</button></div></div>`).join('')}</div>
+<h2 style="margin-top:28px">人物</h2><p class="dim">这里只是开篇的主要人物。后面新出场的重要人物，每章定稿时会自动加进来。</p><div class="people">${b.people.map((p, i) => `<div class="opt">${PF.map(([k, l]) => `<label for="p${i}${k}">${l}</label><input id="p${i}${k}" data-p="${i}" data-k="${k}" value="${esc(p[k])}">`).join('')}<div class="row"><button class="t d" data-a="delP" data-i="${i}">删除这个人物</button></div></div>`).join('')}</div>
 <div class="row"><button data-a="addP">加一个人物</button></div>
 ${area('facts', '不能写错的事实（一行一条）', b.facts.join('\n'), 8)}${area('threads', '还没收回的伏笔（一行一条）', b.threads.filter(t => !t.done).map(t => t.t).join('\n'), 5)}${area('outline', '大纲（一行一章）', b.outline.join('\n'), 12)}
 <h2 style="margin-top:28px">故事记忆</h2><p class="dim">每章定稿后，AI 会把发生过的事记在这里，写后面的章节和自查时都会对照。记错了可以直接改，一行一件事。</p>
