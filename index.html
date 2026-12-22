@@ -239,9 +239,9 @@ const cleanAI = t => t.replace(/^```\w*\n?|```$/g, '').replace(/^\s*(#+\s*)?第\
 function clearLive() { clearTimeout(liveTimer); if (liveCtl) { liveCtl.abort(); liveCtl = null; } }
 // 一轮问题全部答完才换下一轮。答案 a 是数组，可以多选。答完概括成“标签：答案”写进想法框，之后以想法框里的文字为准；
 // log 只记问过的问题，skip 是跳过的问题，都不再重复问
-const ROUNDS = {idea: 4, wish: 1};
+const ROUNDS = {idea: 4, wish: 2};
 const chOf = k => B.chapters.find(c => c.id === k) || {};
-const askOf = k => { const o = k === 'idea' ? B : chOf(k); return o.ask || (o.ask = {v: 3, r: 0, qs: [], log: [], skip: [], good: '', risk: '', enough: false}); };
+const askOf = k => { const o = k === 'idea' ? B : chOf(k); return o.ask || (o.ask = {v: 4, r: 0, qs: [], log: [], skip: [], good: '', risk: '', enough: false}); };
 const qaLine = x => `${x.tag || x.q.replace(/[？?]+$/, '')}：${x.a.join('；')}`;
 function addLines(text, qs) {                   // 同一个标签已经有一行，就接在那一行后面
   const L = text.trim() ? text.trim().split('\n') : [];
@@ -257,8 +257,8 @@ function putAnswers(k) {                        // 把这一轮的回答写进�
   s.log.push(...got.map(x => x.q)); s.skip.push(...s.qs.filter(x => !x.a.length).map(x => x.q)); s.qs = []; save(); return got.length;
 }
 function oldAsk(o, key) {                       // 上一版把回答存在别处，搬进想法框
-  const s = o.ask; if (!s || s.v === 3) return; const v = s.v; s.v = 3; if (key === 'idea' && s.r > 2) s.r = 2;   // 以前少问的两轮，点「还想再聊聊」能接着问
-  if (v === 2) return;
+  const s = o.ask; if (!s || s.v === 4) return; const v = s.v; s.v = 4; if (v >= 2) { s.r = 0; if (!arr(s.qs).some(x => arr(x.a).length || x.pass)) s.qs = []; }   // 问法改过，旧问题收掉，从头聊大概念
+  if (v >= 2) return;
   o[key] = addLines(o[key] || '', arr(s.log).filter(x => x && x.a).map(x => ({q: str(x.q), a: [str(x.a)]}))); s.log = arr(s.log).map(x => str(x && x.q)); s.qs = arr(s.qs).map(x => ({...x, a: x.a ? [str(x.a)] : []}));
 }
 function liveBox(k) {
@@ -266,27 +266,34 @@ function liveBox(k) {
   if (!CFG.live) return '<p class="dim">实时建议已关闭，可以在「设置」里打开。</p>';
   if (L.wait) return `<p class="dim">${s.log.length ? '已经加进想法里了，正在根据你的回答往下想……' : '正在想……'}</p>`;
   const top = (L.err ? `<p class="warn">${esc(L.err)}</p>` : '') + (s.good ? `<p>${esc(s.good)}</p>` : '') + (s.risk ? `<p class="warn">${esc(s.risk)}</p>` : '');
-  if (s.enough) return top + `<p><b>${idea ? '聊到这里就可以开始了，去选故事方向吧。' : '这一章的想法够用了，可以选走法了。'}</b></p><p class="dim">${idea ? '没想好的地方，AI 会在「设定」里先写好，你看着改就行。' : '细节交给 AI，写完还可以再改。'}</p><div class="row"><button class="p" data-a="${idea ? 'dirs' : 'plans'}">${idea ? '去选故事方向' : '去选走法'}</button><button class="t" data-a="askMore" data-k="${k}">还想再聊聊</button></div>`;
+  if (s.enough) return top + `<p><b>${idea ? '聊到这里就可以开始了，去选故事方向吧。' : '这一章的想法够用了，可以选走法了。'}</b></p><p class="dim">${idea ? '没想好的地方，AI 会在「设定」里先写好，你看着改就行。人物相处、场面这些细节，写到那一章时再聊。' : '细节交给 AI，写完还可以再改。'}</p><div class="row"><button class="p" data-a="${idea ? 'dirs' : 'plans'}">${idea ? '去选故事方向' : '去选走法'}</button><button class="t" data-a="askMore" data-k="${k}">还想再聊聊</button></div>`;
+  if (!s.qs.length && !L.err && s.log.length) return top + `<button class="t p" data-a="askMore" data-k="${k}">接着聊</button>`;
   if (!s.qs.length) return top + (L.err ? `<button class="t" data-a="askMore" data-k="${k}">再试一次</button>` : '<p class="dim">写上几句，停下来两秒，这里就会出现建议。用手机键盘上的话筒说出来也可以。</p>');
   const chip = (q, i, o, d) => `<button class="t ${q.a.includes(o) ? 'p' : ''}" aria-pressed="${q.a.includes(o)}" data-a="pickAsk" data-k="${k}" data-i="${i}" ${d}>${esc(o)}</button>`;
-  return top + `<p class="dim small">${idea && ASK_STEP[s.r] ? `第 ${s.r + 1} 轮，共 ${ROUNDS.idea} 轮：${ASK_STEP[s.r][0]}。` : ''}可以选好几个，再点一下就取消。没主意就选「还没想好」，AI 会先替你想一个。</p>` + s.qs.map((q, i) => `<div class="item"><h3>${esc(q.q)}</h3><div class="row">${q.options.map((o, j) => chip(q, i, o, `data-j="${j}"`)).join('')}${q.a.map((o, m) => q.options.includes(o) ? '' : chip(q, i, o, `data-m="${m}"`)).join('')}<button class="t own" data-a="ownAsk" data-k="${k}" data-i="${i}">我自己说</button><button class="t ${q.pass ? 'p' : ''}" aria-pressed="${!!q.pass}" data-a="passAsk" data-k="${k}" data-i="${i}">还没想好</button></div>${L.own === i ? `<label for="ownA">你的答案</label><input id="ownA" data-k="${k}" data-i="${i}" enterkeyhint="done"><div class="row"><button class="t p" data-a="ownAskOk" data-k="${k}" data-i="${i}">就这样</button></div>` : ''}</div>`).join('') +
+  return top + `<p class="dim small">${idea && ASK_STEP[s.r] ? `第 ${s.r + 1} 轮，共 ${ROUNDS.idea} 轮：${ASK_STEP[s.r][0]}。只聊大概念，细节写章节时再说。` : ''}可以选好几个，再点一下就取消。没主意就选「还没想好」，AI 会先替你想一个。</p>` + s.qs.map((q, i) => `<div class="item"><h3>${esc(q.q)}</h3><div class="row">${q.options.map((o, j) => chip(q, i, o, `data-j="${j}"`)).join('')}${q.a.map((o, m) => q.options.includes(o) ? '' : chip(q, i, o, `data-m="${m}"`)).join('')}<button class="t own" data-a="ownAsk" data-k="${k}" data-i="${i}">我自己说</button><button class="t ${q.pass ? 'p' : ''}" aria-pressed="${!!q.pass}" data-a="passAsk" data-k="${k}" data-i="${i}">还没想好</button></div>${L.own === i ? `<label for="ownA">你的答案</label><input id="ownA" data-k="${k}" data-i="${i}" enterkeyhint="done"><div class="row"><button class="t p" data-a="ownAskOk" data-k="${k}" data-i="${i}">就这样</button></div>` : ''}</div>`).join('') +
     `<p class="dim small">${n === s.qs.length ? '答完这几个再往下走。' : n ? `还有 ${n} 个没答，答完再往下走。` : `都答完了。点继续，会概括成短句加进「${idea ? '故事想法' : '这一章你想看到什么'}」，在那里随时能改。`}</p><div class="row">${n ? `<button class="t" data-a="askSkip" data-k="${k}">${n === s.qs.length ? '换几个问题' : '剩下的不答了'}</button>` : `<button class="t p" data-a="askNext" data-k="${k}">答好了，继续</button>`}</div>`;
 }
 const drawLive = k => { const e = $('#live'); if (e && e.dataset.k === k) e.innerHTML = liveBox(k); };
-const ASK_IDEA = `你在陪作者聊一个刚冒出来的想法，像一个爱听故事的朋友，循循善诱。这会是几百章的长篇，作者现在不知道结局和主旨是正常的，故事会边写边长出来。
+const ASK_IDEA = `你在陪作者聊一个刚冒出来的长篇小说想法，口气像朋友，循循善诱。这一步是给整本书定调性：什么味道、往哪走、关键的设想意味着什么。只聊大概念。后面的「设定」靠这些回答来写，具体的细节等写每一章时再问。
 怎么问：
-1. 从作者写下的画面、人物或刚才的回答接着往下问，让作者越聊越想写。可以先用半句话接住作者的话，例如“他既然要装傻，那……”。
-2. 后面的「设定」全靠这些回答来写，所以每一轮要把该聊的都聊到：开头、后来的发展、结局都可以问，但口气是“你隐约觉得会怎样”，不逼作者下定论，作者随时可以选“还没想好”。不问主旨和中心思想，不用填表式的口气。
-3. 可以聊细节，但点到为止：每轮最多一个问题问细节，同一处细节只问一次，不往下深挖，不安排哪一章发生什么、谁在什么时候死。
-4. 选项是几种有意思的可能，各有各的味道，具体、有画面，不要全是对作者原话的换个说法，也不要把故事往某个道理上带。
-5. 作者自己写的内容当成已经定好的，不要劝作者改掉。
+1. 先读作者的原话，挑出里面最关键、又还没说透的词，问它在这本书里意味着什么、会往哪个方向走。这比泛泛地问更重要。
+   例如作者写“穿越成朱允炆，和朱棣产生的故事，逆天改命，坐稳皇位后面对不同于历史的突发事件”，好的问题是：
+   “和朱棣的故事，你想往哪边走？”选项：“斗到底，只能活一个”“先斗后和，叔侄联手”“表面和睦，暗中较劲”。
+   “那些历史上没有的突发事件，代表什么？”选项：“改命的代价，救一处乱一处”“历史在往回拉他”“别人也在改历史”“全新的局面，考他真本事”。
+   “坐稳皇位以后，故事主要看什么？”选项：“治国，把大明带上另一条路”“守住位子，内外都不安分”“他自己慢慢变成另一种人”。
+   例子只示范问法，不要照抄，要用这位作者自己的词来问。
+2. 不问场面和细节：某个人平时怎么说话、谁在旁边伺候、谁怎么挤兑他、见面时什么表情、哪一天发生什么，都不问。检验办法：如果答案只影响一两章，就不要问。
+3. 选项也要是大概念，十二个字左右，一看就懂，不写成场景、动作或台词；几个选项代表几种明显不同的走法，不是同一个意思换说法。
+4. 从作者写下的内容接着问，用作者提到的人和事。作者写的当成已经定好的，不要劝作者改；作者写了细节也不要顺着细节追问。
+5. 不逼作者下定论，作者随时可以选“还没想好”。可以问某个设想代表什么，但不问“主旨是什么”这种考试题。
 每轮给三个问题，分别对应这一轮的三件事；作者已经写清楚的那件不要问，少问一个也可以。三件都清楚了，才把 enough 写 true，asks 给空数组。`;
 const ASK_STEP = [
-  ['主角和开头', '主角是什么脾气，心里最惦记什么；故事开始时他是什么处境；最先撞上什么麻烦。'],
-  ['身边的人和对手', '他和谁最亲，谁会护着他；谁跟他作对，为什么；身边的人里谁会让他为难。'],
-  ['后来怎么发展', '他打算一步步做成什么；中途大概会有什么大的转折，或者要付出什么；这个故事的规矩，例如历史能被改动多少、他有什么本事和限制。'],
-  ['读起来的感觉和结局', '读起来是热血、紧张、温情还是轻松；作者最想看到什么样的场面；隐约希望最后走向什么样的结局。']];
-const ASK_WISH = `现在是动笔前，只帮作者想清楚这一章：最想看到的一件事、读者读完该是什么心情、谁要为难或帮助主角。不要问以后章节的安排，也不要问资料里已经写明的事。作者说得够清楚时，enough 写 true，asks 给空数组。`;
+  ['整体调性', '这本书主要看什么、是什么味道，例如权谋、亲情、治国、热血、沉重、轻松；作者原话里最关键的那个设想意味着什么；主角大概是哪一种人。'],
+  ['关键的关系', '主角和作者提到的关键人物，关系往哪个方向走；主要的对手是哪一方；这段关系最打动人的是什么。'],
+  ['故事的走向', '前面主要争什么，成了以后又面对什么；和原来的历史或常理不一样的地方代表什么，会带来什么后果；历史能被改动多少。'],
+  ['往后和结局', '主角一路下来会变成什么样的人；越往后是越来越顺、起起落落，还是代价越来越大；隐约希望最后走向什么样的结局。']];
+const ASK_WISH = `现在要写具体的一章，可以细问了，口气像朋友，循循善诱，帮作者把这一章想得有画面。从资料里现在的处境接着问，用资料里已有的人物。不要问以后章节的安排，不要问整本书的方向，也不要问资料里已经写明的事。选项具体、有画面，一句话说完。作者说得够清楚时，enough 写 true，asks 给空数组。`;
+const WISH_STEP = ['这一轮聊这一章发生什么：最想看到哪一件事或哪个场面；谁在场，谁帮他、谁为难他；读者读完该是什么心情。', '这一轮聊细节，让场面活起来：身边的人怎么说话、怎么相处，有什么小动作或物件；主角心里怎么想、嘴上怎么说；这一章停在哪里。'];
 function askLive(k, wait = 2000, more) {
   clearLive(); const idea = k === 'idea', b = B, c = idea ? null : B.chapters.find(c => c.id === k), s = askOf(k), text = () => idea ? ideaText(b) : wishText(c);
   if (!CFG.live || !CFG.key || job || text().length < 12) return;
@@ -295,7 +302,7 @@ function askLive(k, wait = 2000, more) {
     const me = liveCtl = new AbortController(); live[k] = {wait: me}; drawLive(k);
     const n = B.cur;
     try {
-      const d = await dsJson({signal: me.signal, sys: EDITOR + `\n${idea ? ASK_IDEA + '\n' + (ASK_STEP[s.r] ? `这一轮聊「${ASK_STEP[s.r][0]}」，三件事是：${ASK_STEP[s.r][1]}不要问其他轮的内容，全部四轮是：${ASK_STEP.map(x => x[0]).join('、')}。` : '这一轮挑一两处作者还没聊到、又最让人好奇的地方，随意聊聊。') : ASK_WISH}\n同一件事不要换个说法再问。问题和选项都不能和作者写过的内容冲突。只输出 JSON：{"good":"一句话说出这个想法最抓人的地方","risk":"只有作者写的内容真的前后打架时，才用商量的语气提一句；一般留空","enough":false,"asks":[{"q":"问题，三十字以内","tag":"概括这个问题的标签，二到六个字，例如：主角脾气、开头处境、身边的人","options":["具体答案","具体答案","具体答案"]}]}。asks 最多 3 个，互相独立，先答哪个都行；每个选项不超过 16 字，一句话说完；选项之间差别要大，作者可能同时选好几个。`,
+      const d = await dsJson({signal: me.signal, sys: EDITOR + `\n${idea ? ASK_IDEA + '\n' + (ASK_STEP[s.r] ? `这一轮聊「${ASK_STEP[s.r][0]}」，三件事是：${ASK_STEP[s.r][1]}不要问其他轮的内容，全部四轮是：${ASK_STEP.map(x => x[0]).join('、')}。` : '这一轮挑一两处作者还没聊到、又最让人好奇的地方，随意聊聊。') : ASK_WISH + '\n' + (WISH_STEP[s.r] || '这一轮挑一两处作者还没聊到的细节，随意聊聊。')}\n同一件事不要换个说法再问。问题和选项都不能和作者写过的内容冲突。只输出 JSON：{"good":"一句话说出这个想法最抓人的地方","risk":"只有作者写的内容真的前后打架时，才用商量的语气提一句；一般留空","enough":false,"asks":[{"q":"问题，三十字以内","tag":"概括这个问题的标签，二到六个字，例如：整体味道、叔侄关系、突发事件的含义","options":["具体答案","具体答案","具体答案"]}]}。asks 最多 3 个，互相独立，先答哪个都行；每个选项不超过 16 字；选项之间差别要大，作者可能同时选好几个。`,
         user: (idea ? `[作者的故事想法]\n${b.idea}` : `${ctx(n)}\n\n[作者对第${n + 1}章的想法]\n${c.wish}`) + `\n\n[已经问过的，回答都写在上面的想法里]\n${s.log.join('\n') || '无'}\n\n[不要再问的]\n${s.skip.join('\n') || '无'}` + (more ? `\n\n[作者还想再聊聊，请再给一到三个问题，enough 写 false]` : '')});
       const seen = new Set([...s.log, ...s.skip]);
       s.qs = arr(d.asks).slice(0, 3).map(q => ({q: str(q && q.q), tag: str(q && q.tag).replace(/[：:\n]/g, '').slice(0, 10), options: arr(q && q.options).slice(0, 4).map(str).filter(Boolean), a: []})).filter(q => q.q && !seen.has(q.q));
