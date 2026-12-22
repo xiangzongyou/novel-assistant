@@ -307,16 +307,17 @@ const ASK_IDEA = `你在陪作者聊一个刚冒出来的长篇小说想法，�
    “和朱棣的故事，你想往哪边走？”选项：“斗到底，只能活一个”“先斗后和，叔侄联手”“表面和睦，暗中较劲”。
    “那些历史上没有的突发事件，代表什么？”选项：“改命的代价，救一处乱一处”“历史在往回拉他”“别人也在改历史”“全新的局面，考他真本事”。
    “坐稳皇位以后，故事主要看什么？”选项：“治国，把大明带上另一条路”“守住位子，内外都不安分”“他自己慢慢变成另一种人”。
-   例子只示范问法，不要照抄，要用这位作者自己的词来问。
+   又例如作者写“她搬进新家，发现邻居和自己长得一样”，好的问题是：“邻居和她长得一样，代表什么？”选项：“失散的亲人”“另一种人生的她”“有人在冒充她”。
+   例子只示范问法，不要照抄，要用这位作者自己的词来问。作者写的是什么题材就按什么题材问，没提到历史就不要往历史上引。
 2. 不问场面和细节：某个人平时怎么说话、谁在旁边伺候、谁怎么挤兑他、见面时什么表情、哪一天发生什么，都不问。检验办法：如果答案只影响一两章，就不要问。
 3. 选项也要是大概念，十二个字左右，一看就懂，不写成场景、动作或台词；几个选项代表几种明显不同的走法，不是同一个意思换说法。
 4. 从作者写下的内容接着问，用作者提到的人和事。作者写的当成已经定好的，不要劝作者改；作者写了细节也不要顺着细节追问。
 5. 不逼作者下定论，作者随时可以选“还没想好”。可以问某个设想代表什么，但不问“主旨是什么”这种考试题。
 每轮给三个问题，分别对应这一轮的三件事；作者已经写清楚的那件不要问，少问一个也可以。三件都清楚了，才把 enough 写 true，asks 给空数组。`;
 const ASK_STEP = [
-  ['整体调性', '这本书主要看什么、是什么味道，例如权谋、亲情、治国、热血、沉重、轻松；作者原话里最关键的那个设想意味着什么；主角大概是哪一种人。'],
+  ['整体调性', '这本书主要看什么、是什么味道，例如悬疑、恋爱、亲情、权谋、热血、沉重、轻松，按作者的题材来；作者原话里最关键的那个设想意味着什么；主角大概是哪一种人。'],
   ['关键的关系', '主角和作者提到的关键人物，关系往哪个方向走；主要的对手是哪一方；这段关系最打动人的是什么。'],
-  ['故事的走向', '前面主要争什么，成了以后又面对什么；和原来的历史或常理不一样的地方代表什么，会带来什么后果；历史能被改动多少。'],
+  ['故事的走向', '前面主要争什么，成了以后又面对什么；和原来的历史或常理不一样的地方代表什么，会带来什么后果；只有写到真实历史时，才问历史能被改动多少。'],
   ['往后和结局', '主角一路下来会变成什么样的人；越往后是越来越顺、起起落落，还是代价越来越大；隐约希望最后走向什么样的结局。']];
 const ASK_WISH = `现在要写具体的一章，可以细问了，口气像朋友，循循善诱，帮作者把这一章想得有画面。从资料里现在的处境接着问，用资料里已有的人物。不要问以后章节的安排，不要问整本书的方向，也不要问资料里已经写明的事。选项具体、有画面，一句话说完。作者说得够清楚时，enough 写 true，asks 给空数组。`;
 const WISH_STEP = ['这一轮聊这一章发生什么：最想看到哪一件事或哪个场面；谁在场，谁帮他、谁为难他；读者读完该是什么心情。', '这一轮聊细节，让场面活起来：身边的人怎么说话、怎么相处，有什么小动作或物件；主角心里怎么想、嘴上怎么说；这一章停在哪里。'];
@@ -541,7 +542,7 @@ function autoHist() {                           // 打开还没写的一章时�
 const TABS = [['idea', '1 想法'], ['bible', '2 设定'], ['write', '3 写章节'], ['book', '4 全书']];
 const V = {};
 V.idea = () => `<div class="two"><section><h1>先说说你的想法</h1><p class="dim">想到什么写什么，几句话就够。写不好没关系，正文由 AI 来写。</p>
-<label for="idea">故事想法</label><textarea id="idea" rows="11" placeholder="例如：一个研究宋史的老师，醒来发现自己成了靖康元年的宗室子弟，想救汴京，可每救一个人，他记得的历史就变一点……">${esc(B.idea)}</textarea>
+<label for="idea">故事想法</label><textarea id="idea" rows="11" placeholder="例如：她搬进新家，发现对门的邻居长得和自己一模一样，连小时候的疤都在同一个地方。什么题材都可以……">${esc(B.idea)}</textarea>
 <div class="row"><button class="p" data-a="dirs" ${job ? 'disabled' : ''}>${B.dirs.length ? '换三个故事方向' : '给我三个故事方向'}</button></div></section>
 <aside class="side"><h2>实时建议</h2><div id="live" data-k="idea" aria-live="polite">${liveBox('idea')}</div></aside></div>
 ${B.dirs.length ? `<h2>选一个最喜欢的</h2><div class="three">${B.dirs.map((d, i) => `<article class="opt"><h3>${esc(d.title)}</h3><p>${esc(d.pitch)}</p><p><b>主角：</b>${esc(d.hero)}</p><p><b>代价：</b>${esc(d.cost)}</p><p><b>人物关系：</b>${esc(d.bond)}</p><p><b>开头：</b>${esc(d.open)}</p><p class="dim"><b>适合读者：</b>${esc(d.reader)}</p><p class="dim"><b>难点：</b>${esc(d.risk)}</p><button class="p" data-a="bible" data-i="${i}" ${job ? 'disabled' : ''}>就写这个</button></article>`).join('')}<article class="opt own"><h3>我自己说</h3><p>都不太对？说说你想要的故事。也可以把上面几个混着用，例如“第一个的主角，加第三个的结局”。</p><label for="ownDir">我想要的方向</label><textarea id="ownDir" rows="4">${esc(B.ownDir)}</textarea><button class="p" data-a="ownDir" ${job ? 'disabled' : ''}>按我说的写</button></article></div>` : ''}`;
@@ -563,7 +564,7 @@ let RU = {};
 const rulesBox = () => {
   if (RU.id !== B.id) RU = {id: B.id, draft: '', ed: -1, ok: '', ask: '', busy: false, open: false};
   const l = arr(B.rules), n = B.chapters[B.cur], has = n && n.text;
-  return `<label for="rule">对整本书有什么要求？</label><textarea id="rule" rows="2" ${RU.busy ? 'readonly' : ''} placeholder="例如：历史不用太较真，大方向遵守就行。">${esc(RU.draft)}</textarea>
+  return `<label for="rule">对整本书有什么要求？</label><textarea id="rule" rows="2" ${RU.busy ? 'readonly' : ''} placeholder="例如：节奏快一点，少写景。">${esc(RU.draft)}</textarea>
 <div class="row"><button class="t" data-a="ruleAdd" ${RU.busy ? 'disabled' : ''}>${RU.busy ? '正在看……' : '以后都这样写'}</button></div>
 ${RU.ask ? `<div class="okay" role="status"><p>这条像是只针对${has ? '这一章' : '某一处'}的，还没有记：“${esc(RU.ask)}”</p><div class="row"><button class="t" data-a="ruleHere">${has ? '只改这一章' : '放进这一章的想法'}</button><button class="t" data-a="ruleKeep">整本书都这样</button></div></div>` : ''}
 ${RU.ok ? `<div class="okay" role="status"><b>✓ ${esc(RU.ok)}</b>${has ? `<div class="row"><button class="t" data-a="check" ${job ? 'disabled' : ''}>按现在的要求再检查一次</button></div>` : ''}</div>` : ''}
