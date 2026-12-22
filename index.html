@@ -47,7 +47,7 @@ label{display:block;font-weight:600;margin:14px 0 4px}
 .opt.own{border-style:dashed;border-color:var(--main)}button.own{border-style:dashed;border-color:var(--main)}
 .opt.on{border:3px solid var(--main);padding:16px}.opt p{margin:0}.opt button{margin-top:auto}
 .item{border-top:1px solid var(--line);padding:12px 0}.item:first-of-type{border-top:0}
-.rules{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}.rule{background:var(--bg);border-radius:8px;padding:10px 12px;margin:8px 0}.rule p{margin:0}.rule .row{margin:6px 0 0}.okay{border-left:4px solid var(--main);padding:4px 12px;margin:12px 0}
+.rules{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}.top{border-bottom:1px solid var(--line);margin-bottom:14px;padding-bottom:10px}.top label{margin-top:4px}.rule{background:var(--bg);border-radius:8px;padding:10px 12px;margin:8px 0}.rule p{margin:0}.rule .row{margin:6px 0 0}.okay{border-left:4px solid var(--main);padding:4px 12px;margin:12px 0}
 .tag{display:inline-block;font-size:.8em;font-weight:700;color:var(--red);margin-right:8px}
 .warn{background:var(--redbg);border-radius:8px;padding:12px 16px;margin:12px 0}
 .jump{display:none;width:100%;margin-bottom:12px}#side{scroll-margin-top:130px}
@@ -561,22 +561,27 @@ ${b.facts.some(f => f.includes('待核对')) ? '<p class="warn">有些事实标�
 /* ---------- 写作记忆：作者对整本书的要求 ---------- */
 let RU = {};
 const rulesBox = () => {
-  if (RU.id !== B.id) RU = {id: B.id, draft: '', ed: -1, ok: ''};
-  const l = arr(B.rules), n = B.chapters[B.cur];
-  return `<h3>写作记忆</h3><p class="dim small">对整本书的要求。以后每章的写作、检查和修改都会照着来。</p>
-${l.map((x, i) => RU.ed === i ? `<div class="rule"><textarea id="ruleE" rows="3" aria-label="修改这条要求">${esc(RU.edit)}</textarea><div class="row"><button class="t" data-a="ruleSave">改好了</button><button class="t" data-a="ruleBack">不改了</button></div></div>` : `<div class="rule"><p>${esc(x)}</p><div class="row"><button class="t" data-a="ruleEdit" data-i="${i}">修改</button><button class="t" data-a="ruleDel" data-i="${i}">删除</button></div></div>`).join('')}
-${RU.ok ? `<div class="okay" role="status"><b>✓ ${esc(RU.ok)}</b>${n && n.text ? `<div class="row"><button class="t" data-a="check" ${job ? 'disabled' : ''}>按现在的要求再检查一次</button></div>` : ''}</div>` : ''}
-<label for="rule">${l.length ? '再加一条' : '有什么想让 AI 一直记住的？'}</label><textarea id="rule" rows="3" placeholder="例如：历史不用太较真，可以稍微架空，但大方向要尽量遵守。">${esc(RU.draft)}</textarea>
-<div class="row"><button data-a="ruleAdd">记住这条</button></div>`;
+  if (RU.id !== B.id) RU = {id: B.id, draft: '', ed: -1, ok: '', ask: '', busy: false, open: false};
+  const l = arr(B.rules), n = B.chapters[B.cur], has = n && n.text;
+  return `<label for="rule">对整本书有什么要求？</label><textarea id="rule" rows="2" ${RU.busy ? 'readonly' : ''} placeholder="例如：历史不用太较真，大方向遵守就行。">${esc(RU.draft)}</textarea>
+<div class="row"><button class="t" data-a="ruleAdd" ${RU.busy ? 'disabled' : ''}>${RU.busy ? '正在看……' : '以后都这样写'}</button></div>
+${RU.ask ? `<div class="okay" role="status"><p>这条像是只针对${has ? '这一章' : '某一处'}的，还没有记：“${esc(RU.ask)}”</p><div class="row"><button class="t" data-a="ruleHere">${has ? '只改这一章' : '放进这一章的想法'}</button><button class="t" data-a="ruleKeep">整本书都这样</button></div></div>` : ''}
+${RU.ok ? `<div class="okay" role="status"><b>✓ ${esc(RU.ok)}</b>${has ? `<div class="row"><button class="t" data-a="check" ${job ? 'disabled' : ''}>按现在的要求再检查一次</button></div>` : ''}</div>` : ''}
+${l.length ? `<details ${RU.open ? 'open' : ''}><summary>写作记忆（${l.length} 条）</summary>${l.map((x, i) => RU.ed === i ? `<div class="rule"><textarea id="ruleE" rows="3" aria-label="修改这条要求">${esc(RU.edit)}</textarea><div class="row"><button class="t" data-a="ruleSave">改好了</button><button class="t" data-a="ruleBack">不改了</button></div></div>` : `<div class="rule"><p>${esc(x)}</p><div class="row"><button class="t" data-a="ruleEdit" data-i="${i}">修改</button><button class="t" data-a="ruleDel" data-i="${i}">删除</button></div></div>`).join('')}</details>` : ''}`;
 };
+async function isBroad(v) {                     // 是对整本书的要求，还是只针对某一处；问不到就当作整本书
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
+  try { const d = await dsJson({signal: ctl.signal, sys: '作者在写长篇小说，正在给 AI 写作助手提要求。判断这句话是对整本书的概括性要求（例如文风、节奏、史实尺度、人物塑造、尺度偏好、以后都要怎样），还是只针对某一章、某一段、某句话或某个情节的具体修改（例如让某人先拒绝、删掉这句、这里写长一点）。拿不准算概括性。只输出 JSON：{"broad":true}', user: v}); return d.broad !== false; }
+  catch { return true; } finally { clearTimeout(tm); }
+}
+const keepRule = v => { B.rules = [...arr(B.rules), v]; Object.assign(RU, {draft: '', ask: '', ed: -1, ok: '记住了，以后每章都会照做。'}); save(); drawRules(); say(`已加入写作记忆，现在一共 ${B.rules.length} 条。`); };
 const drawRules = () => { const e = $('#rules'); if (e) e.innerHTML = rulesBox(); };
 function sidePanel(c, n) {
   const loc = scan(n), all = [...loc.map((x, i) => [x, 'L' + i]), ...c.issues.map((x, i) => [x, 'A' + i])];
   if (!c.text) return `<h2>实时建议</h2><div id="live" data-k="${c.id}" aria-live="polite">${liveBox(c.id)}</div><details class="rules"><summary>写作记忆${arr(B.rules).length ? `（${B.rules.length} 条，写的时候会照做）` : ''}</summary><div id="rules">${rulesBox()}</div></details>`;
-  return `<h2>修改建议</h2>${c.good ? `<p class="dim">写得好的地方：${esc(c.good)}</p>` : ''}${all.length ? '' : `<p>${c.checked ? '没有发现明显的问题。' : '还没有请 AI 检查这一章。'}</p>`}
+  return `<h2>修改建议</h2><div id="rules" class="top">${rulesBox()}</div>${c.good ? `<p class="dim">写得好的地方：${esc(c.good)}</p>` : ''}${all.length ? '' : `<p>${c.checked ? '没有发现明显的问题。' : '还没有请 AI 检查这一章。'}</p>`}
 ${all.map(([x, k]) => `<div class="item"><span class="tag">${x.a ? '整体自查 ' : ''}${esc(x.type)}</span>${esc(x.why)}${x.where ? `<p class="dim small">“${esc(x.where.slice(0, 60))}”</p>` : ''}<p class="small"><b>改法：</b>${esc(x.fix)}</p><div class="row">${x.redo ? `<button class="t" data-a="rewrite" ${job ? 'disabled' : ''}>整章重写</button>` : `<button class="t" data-a="fix" data-k="${k}" ${job ? 'disabled' : ''}>按这条改</button>`}${k[0] === 'A' ? `<button class="t" data-a="skip" data-i="${k.slice(1)}">忽略</button>` : ''}</div></div>`).join('')}
 <div class="row">${all.length > 1 ? `<button class="p" data-a="fixAll" ${job ? 'disabled' : ''}>全部照改</button>` : ''}<button data-a="check" ${job ? 'disabled' : ''}>${c.checked ? '再检查一次' : '检查这一章'}</button></div>
-<div id="rules" class="rules">${rulesBox()}</div>
 ${c.log.length ? `<details><summary>这一章记下的变化</summary>${c.log.map(l => `<p class="small">${esc(l)}</p>`).join('')}</details>` : ''}`;
 }
 V.write = () => {
@@ -664,7 +669,7 @@ function takeKey() {                            // 专属链接 #key=…：存�
 addEventListener('hashchange', takeKey);
 const A = {
   tab: d => { delAt = 0; clearLive(); tab = d.v; draw(); scrollTo(0, 0); },
-  go: d => { if (job) return say('请等 AI 做完再换章节。'); clearLive(); RU.ok = ''; B.cur = +d.i; const rd = tab === 'read'; tab = 'write'; if (rd) history.back(); save(); draw(); scrollTo(0, 0); },
+  go: d => { if (job) return say('请等 AI 做完再换章节。'); clearLive(); RU.ok = RU.ask = ''; B.cur = +d.i; const rd = tab === 'read'; tab = 'write'; if (rd) history.back(); save(); draw(); scrollTo(0, 0); },
   read: () => { clearLive(); const l = readable(); if (!l.length) return; if (!B.read || !l.some(([c]) => c.id === B.read.id)) B.read = {id: l[0][0].id, p: 0}; delAt = 0; tab = 'read'; history.pushState({read: 1}, ''); draw(); },
   unread: () => history.back(),
   rgo: d => { clearTimeout(readTimer); readTimer = 0; B.read = {id: d.id, p: 0}; save(); draw(); },
@@ -683,11 +688,14 @@ const A = {
   delP: d => { const p = B.bible.people[+d.i]; if (twice('p' + d.i, `要删除「${p.name}」。`)) { B.bible.people.splice(+d.i, 1); save(); draw(); } },
   plans: () => { closeAsk(B.chapters[B.cur].id); doPlans(); }, pick: d => { B.chapters[B.cur].plan = +d.i; save(); draw(); },
   ownPlan: () => { const c = B.chapters[B.cur], v = (c.own || '').trim(); if (!v) return say('先写一句这一章怎么走。'); c.plans = [...c.plans.filter(x => !x.own), {own: true, name: '我自己说', plot: '', beats: [v], cost: '', change: '', end: '', ending: ''}]; c.plan = c.plans.length - 1; save(); draw(); },
-  ruleAdd: () => { const v = RU.draft.replace(/\s+/g, ' ').trim(); if (!v) return say('先写一句你的要求。'); if (arr(B.rules).includes(v)) return say('这条已经记住了。'); B.rules = [...arr(B.rules), v]; Object.assign(RU, {draft: '', ed: -1, ok: '记住了，下一次写和检查就会照做。'}); save(); drawRules(); say(`已加入写作记忆，现在一共 ${B.rules.length} 条。`); },
-  ruleEdit: d => { Object.assign(RU, {ed: +d.i, edit: B.rules[+d.i], ok: ''}); drawRules(); $('#ruleE').focus(); },
+  ruleAdd: async () => { const v = RU.draft.replace(/\s+/g, ' ').trim(), me = RU; if (RU.busy) return; if (!v) return say('先写一句你的要求。'); if (arr(B.rules).includes(v)) return say('这条已经记住了。'); if (!CFG.key) return keepRule(v);
+    Object.assign(RU, {busy: true, ok: '', ask: ''}); drawRules(); const broad = await isBroad(v); me.busy = false; if (RU !== me || B.id !== me.id) return; if (broad) return keepRule(v); RU.draft = ''; RU.ask = v; drawRules(); },
+  ruleKeep: () => { if (RU.ask) keepRule(RU.ask); },
+  ruleHere: () => { const e = $('#want') || $('#wish'), v = RU.ask; if (!e || !v) return; e.value = (e.value.trimEnd() + '\n' + v).trim(); e.dispatchEvent(new Event('input', {bubbles: true})); RU.ask = ''; drawRules(); e.scrollIntoView({behavior: 'smooth', block: 'center'}); say(e.id === 'want' ? '放进「还想改什么」了，点「按我说的改」就会改。' : '放进「这一章你想看到什么」了。'); },
+  ruleEdit: d => { Object.assign(RU, {ed: +d.i, edit: B.rules[+d.i], ok: '', open: true}); drawRules(); $('#ruleE').focus(); },
   ruleBack: () => { RU.ed = -1; drawRules(); },
-  ruleSave: () => { const v = RU.edit.replace(/\s+/g, ' ').trim(); if (!v) return say('写空了。不想要这条的话，请点「删除」。'); B.rules[RU.ed] = v; Object.assign(RU, {ed: -1, ok: '改好了，下一次写和检查就会按新的来。'}); save(); drawRules(); say('写作记忆已更新。'); },
-  ruleDel: d => { const x = B.rules[+d.i]; if (x == null || !twice('rule' + x, '要删掉这条要求。')) return; B.rules.splice(+d.i, 1); Object.assign(RU, {ed: -1, ok: '删掉了，以后不再照这条来。'}); save(); drawRules(); say('已从写作记忆里删掉。'); },
+  ruleSave: () => { const v = RU.edit.replace(/\s+/g, ' ').trim(); if (!v) return say('写空了。不想要这条的话，请点「删除」。'); B.rules[RU.ed] = v; Object.assign(RU, {ed: -1, open: true, ok: '改好了，下一次写和检查就会按新的来。'}); save(); drawRules(); say('写作记忆已更新。'); },
+  ruleDel: d => { const x = B.rules[+d.i]; if (x == null || !twice('rule' + x, '要删掉这条要求。')) return; B.rules.splice(+d.i, 1); Object.assign(RU, {ed: -1, open: true, ok: '删掉了，以后不再照这条来。'}); save(); drawRules(); say('已从写作记忆里删掉。'); },
   write: () => doWrite(), check: () => { RU.ok = ''; doCheck(); }, final: doFinal,
   rewrite: () => { const w = $('#want').value.trim(); $('#want').value = ''; if (garbled(B.chapters[B.cur].text)) return doWrite(w); doWrite(w || '整章重写，解决这些问题：' + (allIssues().map(x => x.why).join('；') || '写得更具体、更有起伏')); },
   wantFix: () => { const w = $('#want').value.trim(); if (!w) return say('先在上面写一句想改什么。'); doFix([{why: '作者的要求', fix: w}], () => { if ($('#want')) $('#want').value = ''; }); },
