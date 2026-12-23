@@ -582,9 +582,11 @@ ${h.next.length ? `<h3 style="margin-top:16px">历史上接下来</h3>${h.next.m
     `<div class="row"><button class="t" data-a="hist">${h ? '换一批' : '看看历史'}</button></div>`;
 }
 const drawHist = c => { const e = $('#hist'); if (e && e.dataset.k === c.id) e.innerHTML = histBox(c); };
-function autoHist() {                           // 打开还没写的一章时，自动查一次
+let histOpen = '';                               // 在哪一章点开了历史对照；默认收起，换一章又收起
+document.addEventListener('toggle', e => { const t = e.target; if (t.id !== 'histBox' || !t.isConnected) return; if (t.open) { histOpen = t.dataset.k; autoHist(); } else if (histOpen === t.dataset.k) histOpen = ''; }, true);
+function autoHist() {                           // 点开历史对照时，还没写的一章自动查一次
   if (tab !== 'write' || job || histCtl || !CFG.live || !CFG.key || !histOn()) return;
-  const n = B.cur, c = B.chapters[n]; if (!c || c.text || c.hist || histTried.has(c.id) || (n && !B.chapters[n - 1].final)) return; doHist(c);
+  const n = B.cur, c = B.chapters[n]; if (!c || histOpen !== c.id || c.text || c.hist || histTried.has(c.id) || (n && !B.chapters[n - 1].final)) return; doHist(c);
 }
 
 /* ---------- 界面 ---------- */
@@ -668,7 +670,7 @@ V.write = () => {
   return `<div class="write"><div class="chs" aria-label="章节">${B.chapters.map((x, i) => `<button data-a="go" data-i="${i}" class="${i === n ? 'on' : ''}">第 ${i + 1} 章 ${esc(x.title)}<br><span class="dim small">${x.final ? x.dirty ? '改过，要重新定稿' : '已定稿' : x.text ? '草稿' : '还没写'}</span></button>`).join('')}</div>
 <section>${auditBox()}<h1>第 ${n + 1} 章</h1>${wait ? `<p class="warn">第 ${n} 章还没有定稿。请先定稿，不然 AI 不知道前面最后发生了什么。</p>` : ''}
 <label for="ct">章节名（可以空着，定稿时自动起）</label><input id="ct" value="${esc(c.title)}">
-${histOn() ? `<details ${c.text ? '' : 'open'} style="margin-top:14px"><summary>历史对照</summary><div class="side" id="hist" data-k="${c.id}" aria-live="polite">${histBox(c)}</div></details>` : ''}
+${histOn() ? `<details id="histBox" data-k="${c.id}" ${histOpen === c.id ? 'open' : ''} style="margin-top:14px"><summary>历史对照</summary><div class="side" id="hist" data-k="${c.id}" aria-live="polite">${histBox(c)}</div></details>` : ''}
 <label for="wish">这一章你想看到什么？</label><textarea id="wish" rows="3" placeholder="例如：让他第一次救人就救错了。也可以不填。">${esc(c.wish)}</textarea>
 <div class="row"><button class="${c.plans.length ? '' : 'p'}" data-a="plans" ${dis}>${c.plans.length ? '换三种走法' : '给我三种走法'}</button></div>
 ${c.plans.length ? `<details ${c.text ? '' : 'open'}><summary>选一种走法${c.plan >= 0 ? `，已选“${esc(c.plans[c.plan].name)}”` : ''}</summary><div class="three" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))">${c.plans.map((p, i) => p.own ? '' : `<article class="opt ${c.plan === i ? 'on' : ''}">${optHead(icon(PI[p.plot] || PI['人物关系']), esc(p.name))}${p.beats.map(x => `<p class="small">${esc(x)}</p>`).join('')}<p class="small"><b>代价：</b>${esc(p.cost)}</p><p class="small"><b>变化：</b>${esc(p.change)}</p><p class="small"><b>收尾：</b>${esc(p.ending)}</p>${used.includes(p.end) ? '<p class="small"><span class="tag">最近用过这种结尾</span></p>' : ''}<button class="t" data-a="pick" data-i="${i}">${c.plan === i ? '已选' : '选这个'}</button></article>`).join('')}<article class="opt own ${c.plans[c.plan] && c.plans[c.plan].own ? 'on' : ''}">${optHead(icon(PI.pen), '我自己说')}<p class="small">都不想选？说说这一章该怎么走，几个字也行，剩下的 AI 会补上。</p><label for="ownPlan">我想这样走</label><textarea id="ownPlan" rows="4">${esc(c.own)}</textarea><button class="t" data-a="ownPlan">${c.plans[c.plan] && c.plans[c.plan].own ? '已选' : '就这样走'}</button></article></div></details>` : ''}
