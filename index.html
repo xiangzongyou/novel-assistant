@@ -722,6 +722,7 @@ function draw() {
   const w = $('#want') ? $('#want').value : '';
   $('#m').innerHTML = (CFG.key || tab === 'set' || tab === 'read' ? '' : '<div class="warn">第一次用，请先填 DeepSeek key。<button class="t" data-a="tab" data-v="set">去设置</button></div>') + V[tab]();
   if (w && $('#want')) $('#want').value = w;
+  const ni = $('#ni'); if (ni && ni.value) ni.style.height = Math.min(220, ni.scrollHeight) + 'px';
   document.body.classList.toggle('reading', tab === 'read'); if (tab === 'read') place();
   const on = $('.chs .on'); if (on) { const l = on.parentNode; l.scrollTop = on.offsetTop - l.offsetTop - l.clientHeight / 2 + 30; l.scrollLeft = on.offsetLeft - l.offsetLeft - l.clientWidth / 2 + on.offsetWidth / 2; }
   autoHist();
