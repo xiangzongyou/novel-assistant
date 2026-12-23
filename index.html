@@ -93,7 +93,9 @@ summary:before{content:"";border:6px solid transparent;border-left-color:current
 .bk{display:flex;flex-direction:column;gap:14px;border:0;border-radius:16px;padding:28px 20px 22px;color:var(--ink);text-align:center;justify-content:flex-start}.bk .cov{width:66%;margin:0 auto;text-align:left}.bk strong,.bk small{display:block;line-height:1.5;overflow-wrap:anywhere}.bk small{color:var(--dim);font-size:.86em}
 @media(max-width:1080px){.write{grid-template-columns:minmax(0,1fr) 320px}.write .chs{grid-column:1/-1;flex-direction:row;position:static;max-height:none;overflow-x:auto}.shelf{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:860px){header.book{flex-wrap:wrap;gap:8px 10px;padding:10px 0 8px;top:-70px}.book .bh{margin-left:16px;flex:1;height:52px}.book .bh .cov{width:39px}.book .hb{margin-right:16px}.book nav{order:9;width:100%;margin:0;padding:0 8px;overflow-x:auto}.book nav button{flex:1;padding:8px 6px}}
-@media(max-width:760px){.jump{display:block}#text{min-height:56vh;padding:14px 16px}.two,.three,.write{grid-template-columns:minmax(0,1fr)}.write .side{position:static;max-height:none}main{padding-top:20px}
+.sz{border:0;padding:0;margin:0 0 22px}.sz legend{font-weight:700;padding:0;margin-bottom:10px}.szs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.szs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;min-height:64px}.szs button{border-color:var(--line);color:inherit}.szs small{color:var(--dim)}.szs button[aria-pressed=true]{background:var(--main);color:var(--on)}.szs button[aria-pressed=true] small{color:inherit}.sz p{margin:8px 0 0}
+.szr{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:end}.lk{all:unset;cursor:pointer;color:var(--main);text-decoration:underline}.nv{margin:14px 0}.nv .opt{background:var(--mute)}.nv .opt textarea{background:var(--card)}
+@media(max-width:760px){.szs{grid-template-columns:1fr 1fr}.szs button:last-child{grid-column:1/-1}.on .szs{grid-template-columns:repeat(3,minmax(0,1fr))}.on .szs button{min-height:46px}.on .szs button:last-child{grid-column:span 2}.on .szs small{display:none}.jump{display:block}#text{min-height:56vh;padding:14px 16px}.two,.three,.write{grid-template-columns:minmax(0,1fr)}.write .side{position:static;max-height:none}main{padding-top:20px}
 .hero{padding:10px 0 30px}.hero h1{font-size:1.9em}.nr button{padding:8px 22px}.gens button{padding:4px 12px}.cur{grid-template-columns:104px 1fr;gap:18px;padding:20px 16px;align-items:start}.ct h2{font-size:1.35em}.ct{gap:6px}.shelf{grid-template-columns:1fr 1fr;gap:16px}.bk{padding:18px 10px}.bk .cov{width:74%}}
 </style>
 </head>
@@ -114,7 +116,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const URL_DS = 'https://api.deepseek.com';
 const CFG = Object.assign({key: '', writer: 'deepseek-v4-pro', len: 3000, live: true, fs: 18, rfs: 21}, load('novel-cfg', {}));
 const saveCfg = () => { localStorage.setItem('novel-cfg', JSON.stringify(CFG)); document.documentElement.style.setProperty('--fs', CFG.fs + 'px'); document.documentElement.style.setProperty('--rfs', CFG.rfs + 'px'); };
-const newBook = () => ({v: 1, id: uid(), title: '', genre: '', idea: '', dirs: [], bible: null, ownDir: '', chapters: [], audits: [], rules: [], cur: 0, tokens: 0, backupAt: 0});
+const newBook = () => ({v: 1, id: uid(), title: '', genre: '', idea: '', dirs: [], bible: null, ownDir: '', size: '', total: 0, vols: [], volDirs: [], ownVol: '', mem: [], chapters: [], audits: [], rules: [], cur: 0, tokens: 0, backupAt: 0});
 let index = load('novel-index', []);          // [{id,title,g,s,at,del?}]，g 题材，s 写到哪（空白的书是空的），at 最后改动，del 是删除时间，30 天内可以找回
 const KEEP = 30 * 864e5;
 index = index.filter(x => { if (!x.del || Date.now() - x.del < KEEP) return true; localStorage.removeItem('novel-book-' + x.id); return false; });
@@ -125,12 +127,19 @@ let tab = 'home', inBook = false, HM = {idea: '', g: ''}, job = null, live = {},
 function saveNow() {
   clearTimeout(saveTimer); saveTimer = 0;
   try {
-    localStorage.setItem('novel-book-' + B.id, JSON.stringify(B));
+    const k = 'novel-book-' + B.id;
+    try { localStorage.setItem(k, JSON.stringify(B)); } catch (e) { if (!slim(B)) throw e; localStorage.setItem(k, JSON.stringify(B)); }
     localStorage.setItem('novel-cur', B.id);
     let i = index.find(x => x.id === B.id); if (!i) index.push(i = {id: B.id});
     Object.assign(i, {title: B.title || '未命名的书', g: genreOf(B), s: stage(B), at: Date.now()});
     localStorage.setItem('novel-index', JSON.stringify(index));
   } catch { say('存不下了：浏览器空间已满。请到「全书」先下载备份。', true); }
+}
+// 存不下时先腾地方：早就定稿的章节只留正文和记忆，丢掉上一稿、没选的走法和聊天记录。最近 20 章不动
+function slim(b) {
+  let k = 0;
+  b.chapters.slice(0, -20).forEach(c => { if (!c.final || c.dirty || c.slim) return; c.slim = 1; k++; c.prev = ''; c.prevIssues = []; c.plans = []; c.plan = -1; c.own = ''; c.ideas = []; c.noIdeas = []; c.log = []; delete c.ask; delete c.hist; });
+  return k;
 }
 const save = () => { if (!saveTimer) saveTimer = setTimeout(saveNow, 400); };
 addEventListener('pagehide', saveNow);
@@ -236,20 +245,87 @@ const CRAFT = `写作要求：
 9. [故事记忆]里的事已经发生过：不能写得和它冲突，不能当没发生，也不能换个说法再演一遍。谁知道什么、谁拿着什么，都以它为准。
 10. 开头要接得上前一章结尾的时间、地点、人物和伤势；隔了时间或换了地方，要交代清楚。
 11. 同一个动作、比喻或句式不要反复用。`;
+/* ---------- 篇幅：决定节奏、大纲怎么分、什么时候收尾 ---------- */
+const SIZE = {
+  S: {n: '短篇', r: '10 到 30 章', total: 20, min: 10, max: 30, vol: 30, u: '段', d: '节奏快，每章都推进主线，一次定好全部章节。',
+    pace: '短篇节奏要快：每一章都推进主线，不开和主线无关的支线，人物不宜多，伏笔要尽快收回。'},
+  M: {n: '中篇', r: '30 到 150 章', total: 80, min: 30, max: 150, vol: 20, u: '段', d: '节奏适中，带一两条支线，分几段来写。',
+    pace: '中篇节奏适中：主线每两三章要有明显进展，带一两条支线，支线要影响主线。'},
+  L: {n: '长篇', r: '150 到 800 章', total: 400, min: 150, max: 800, vol: 30, u: '卷', d: '慢慢展开，人物关系写透，一卷一卷往下写。',
+    pace: '长篇节奏要慢：一章只把主线推进一小步，把场面、对话和人物关系写足，不要几章就办完一件大事。'},
+  X: {n: '超长篇', r: '1000 章以上', total: 1500, min: 1000, max: 5000, vol: 40, u: '卷', d: '最慢，一件大事可以写几十章，写到哪一卷再细想哪一卷。',
+    pace: '超长篇节奏最慢：一件大事可以写几十章，一章只推进一小步，把准备、试探、人情往来、过程和余波都写出来，不要急着给结果，不要跳过过程。'}};
+const sizeOf = b => SIZE[b.size] || SIZE.L, totalOf = b => +b.total || sizeOf(b).total;
+const sizeLine = b => b.size ? `[篇幅]${sizeOf(b).n}，计划约 ${totalOf(b)} 章\n` : '';
+const volAt = (b, n) => arr(b.vols).filter(v => v.from <= n).pop();
+const volEnd = (b, v) => { const i = b.vols.indexOf(v); return i + 1 < b.vols.length ? b.vols[i + 1].from - 1 : b.bible.outline.length - 1; };
+const volName = (b, v) => `第 ${b.vols.indexOf(v) + 1} ${sizeOf(b).u}${v.name ? `「${v.name}」` : ''}`;
+function paceLine(b, n) {                       // 写到全书哪里了，该快还是该慢
+  const z = sizeOf(b), t = totalOf(b), at = (n + 1) / t, v = volAt(b, n), e = v ? volEnd(b, v) : -1;
+  return `[篇幅和进度]${z.n}，计划约 ${t} 章，现在是第 ${n + 1} 章，${at > 1 ? '已经超过计划的章数' : `全书约 ${Math.max(1, Math.round(at * 100))}%`}。${v && n <= e ? `${volName(b, v)}写第 ${v.from + 1} 到 ${e + 1} 章，这一${z.u}要争的是：${v.goal}；这一${z.u}的收尾：${v.end}` : ''}
+${z.pace}慢不等于注水：每一章至少要有一件新的事发生，让处境、关系或知道的事有变化。节奏慢是有意安排的，不要当成问题。
+${at < .7 ? '离结局还远：不要揭开最大的谜底，不要让主角彻底赢过最大的对手，不要让主线提前结束。' : at < .9 ? '故事进入后段：矛盾要越来越集中，少开新的支线，开始收回早先的伏笔。' : '故事进入收尾：不再开新的大伏笔，把没收回的伏笔逐个收回，走向[大致的结局走向]。'}`;
+}
+/* ---------- 故事记忆分层：最近的章节记得细，旧的合成概要 ---------- */
+const KEEP_CH = 30, FOLD = 20, FOLD2 = 10;       // 最近 30 章一直是细的；旧的每 20 章合成一段概要；概要满 20 段，再把最早 10 段合成一段
+const chMem = c => `第${B.chapters.indexOf(c) + 1}章 ${c.title}：${c.summary || c.text.slice(0, 200)}${arr(c.events).map(e => '\n  - ' + e).join('')}`;
+const blkMem = m => `第${m.from + 1}到${m.to + 1}章概要：${m.sum}`;
+function memo(lo, hi) {                         // 第 lo 到 hi 章（含）的记忆，概要盖得住的用概要
+  const use = []; let i = lo; const M = arr(B.mem);
+  while (i <= hi) {
+    const m = M.filter(m => m.from === i && m.to <= hi && m.to < B.chapters.length - KEEP_CH && !m.stale).sort((a, b) => b.to - a.to)[0];
+    if (m) { use.push(blkMem(m)); i = m.to + 1; continue; }
+    const c = B.chapters[i++]; if (c && c.text && (lo === 0 || arr(c.events).length)) use.push(chMem(c));
+  }
+  return use;
+}
+const stale = n => arr(B.mem).forEach(m => { if (m.from <= n && n <= m.to) m.stale = true; });
+function foldNext(b) {                          // 下一段该合的概要：先重做改过的，再合新的
+  const M = arr(b.mem), one = M.filter(m => m.lv === 1), two = M.filter(m => m.lv === 2);
+  const s = one.find(m => m.stale) || two.find(m => m.stale); if (s) return s;
+  const a = one.reduce((x, m) => Math.max(x, m.to + 1), 0), fin = b.chapters.filter(c => c.final).length;
+  if (fin - a >= KEEP_CH + FOLD && b.chapters.slice(a, a + FOLD).every(c => c.final)) return {lv: 1, from: a, to: a + FOLD - 1};
+  const c2 = two.reduce((x, m) => Math.max(x, m.to + 1), 0), rest = one.filter(m => m.from >= c2);
+  return rest.length >= FOLD2 * 2 ? {lv: 2, from: rest[0].from, to: rest[FOLD2 - 1].to} : null;
+}
+async function fold(sig, b, most = 3) {
+  for (let k = 0, m; k < most && (m = foldNext(b)); k++) {
+    say('正在把前面的旧章节合成概要，好记得更久……', true);
+    const src = m.lv === 1 ? b.chapters.slice(m.from, m.to + 1).map(chMem) : b.mem.filter(x => x.lv === 1 && x.from >= m.from && x.to <= m.to).map(blkMem), F = b.bible.facts, many = F.length > 80;
+    const d = await dsJson({signal: sig, think: true, sys: EDITOR + `\n把下面这一段旧章节的故事记忆合成一份概要，以后写新章节只看这份概要，所以不能漏掉会影响后面的事。必须留下：谁死了、谁受了治不好的伤，谁和谁的关系变成什么样，谁知道了什么秘密，重要东西在谁手里，谁答应过什么还没做到，地盘、职位和人数的最后结果，还没收回的伏笔。过程只留因果，日常琐事去掉。按时间顺序写，${m.lv === 1 ? '六百' : '一千'}字以内，不评论，不添加记忆里没有的事。${many ? '另外，从[不能写错的事实]里挑出已经过时、或者以后肯定用不上的，放进 factsOld，照抄原文；拿不准的不要挑。' : ''}只输出 JSON：{"sum":""${many ? ',"factsOld":[""]' : ''}}`,
+      user: `[故事记忆]\n${src.join('\n')}${many ? `\n\n[不能写错的事实]\n${F.map(f => '- ' + f).join('\n')}` : ''}`});
+    const sum = str(d.sum); if (!sum) throw Error('概要没有写成');
+    b.mem = [...arr(b.mem).filter(x => !(x.lv === m.lv && x.from === m.from)), {lv: m.lv, from: m.from, to: m.to, sum}].sort((x, y) => x.from - y.from || x.lv - y.lv);
+    if (many) { const old = new Set(arr(d.factsOld).map(x => str(x).replace(/^- /, ''))), out = F.filter(f => old.has(f)); b.bible.facts = F.filter(f => !old.has(f)); b.bible.oldFacts = [...arr(b.bible.oldFacts), ...out]; }
+    saveNow();
+  }
+}
+function peopleMem(b, n) {                      // 人多了以后，好久没出场的只留一句
+  const P = b.bible.people, full = p => `- ${p.name}｜${p.who}｜想要：${p.want}｜弱点：${p.weak}｜说话：${p.voice}｜现状：${p.status}`;
+  if (P.length <= 24) return P.map(full).join('\n');
+  const near = b.chapters.slice(Math.max(0, n - 20), n + 1).map(c => `${c.summary}${arr(c.events).join('')}${c.wish}${c.own}${c.text}`).join('') + (b.bible.outline[n] || '');
+  return P.map((p, i) => i < 7 && !/^已死/.test(p.status) || near.includes(p.name) ? full(p) : `- ${p.name}｜${p.who}｜现状：${p.status}（最近没有出场）`).join('\n');
+}
+function outlineMem(b, n) {                     // 大纲只带正在写的这一卷，再加上前后各卷的大概
+  const V = arr(b.vols), v = volAt(b, n), O = b.bible.outline; if (!v) return O.map((o, i) => `${i + 1}. ${o}`).join('\n') || '还没有';
+  const st = arr(b.bible.stages), e = volEnd(b, v);
+  return (st.length ? `全书的大致走向：\n${st.map(x => '- ' + x).join('\n')}\n` : '') + (V.length > 1 ? `已经安排的各${sizeOf(b).u}：\n${V.map(x => `- ${volName(b, x)}，第 ${x.from + 1} 到 ${volEnd(b, x) + 1} 章：${x.goal}`).join('\n')}\n` : '') +
+    (n <= e ? `${volName(b, v)}逐章安排：\n${O.slice(v.from, e + 1).map((o, i) => `${v.from + i + 1}. ${o}`).join('\n')}` : '接下来的章节还没有安排。');
+}
 function ctx(n, full = 2) {                               // 第 n 章动笔前（从 0 起）需要知道的一切
   const b = B.bible, done = B.chapters.slice(0, n).filter(c => c.text), L = [];
   L.push(`${genreLine(B)}[书名]${B.title}`, `[作者的想法]${ideaText(B)}`);
   if (b) L.push(`[一句话故事]${b.pitch}`, `[主角]${b.hero}`, `[时代与规则]${b.era}`, `[文风]${b.style}`, `[大致的结局走向，不要提前写出来]${b.ending || '还没定'}`,
-    '[人物现状]\n' + b.people.map(p => `- ${p.name}｜${p.who}｜想要：${p.want}｜弱点：${p.weak}｜说话：${p.voice}｜现状：${p.status}`).join('\n'),
+    paceLine(B, n), '[人物现状]\n' + peopleMem(B, n),
     '[不能写错的事实]\n' + b.facts.map(f => '- ' + f).join('\n'),
     '[还没收回的伏笔]\n' + (b.threads.filter(t => !t.done).map(t => '- ' + t.t).join('\n') || '无'),
-    '[大纲]\n' + b.outline.map((o, i) => `${i + 1}. ${o}`).join('\n'));
-  if (done.length) L.push('[故事记忆：前面各章已经发生的事]\n' + done.map(c => `第${B.chapters.indexOf(c) + 1}章 ${c.title}：${c.summary || c.text.slice(0, 200)}${arr(c.events).map(e => '\n  - ' + e).join('')}`).join('\n'),
+    '[大纲]\n' + outlineMem(B, n));
+  if (done.length) L.push('[故事记忆：前面各章已经发生的事]\n' + memo(0, n - 1).join('\n'),
     ...done.slice(-full).map(c => `[第${B.chapters.indexOf(c) + 1}章全文]\n${c.text}`));
   return L.join('\n\n');
 }
 
-const later = n => { const l = B.chapters.slice(n + 1).filter(c => arr(c.events).length); return l.length ? '\n\n[后面章节已经发生的事，这一章不能和它们冲突]\n' + l.map(c => `第${B.chapters.indexOf(c) + 1}章：${c.events.join('；')}`).join('\n') : ''; };
+const later = n => { const l = B.chapters.slice(n + 1).some(c => arr(c.events).length) ? memo(n + 1, B.chapters.length - 1) : []; return l.length ? '\n\n[后面章节已经发生的事，这一章不能和它们冲突]\n' + l.join('\n') : ''; };
 
 /* ---------- 不花钱的本地检查 ---------- */
 let phCache = {};
@@ -379,7 +455,7 @@ function askLive(k, wait = 2000, more) {
     const n = B.cur;
     try {
       const d = await dsJson({signal: me.signal, sys: EDITOR + `\n${idea ? ASK_IDEA + '\n' + (ASK_STEP[s.r] ? `这一轮聊「${ASK_STEP[s.r][0]}」，三件事是：${ASK_STEP[s.r][1]}不要问其他轮的内容，全部四轮是：${ASK_STEP.map(x => x[0]).join('、')}。` : '这一轮挑一两处作者还没聊到、又最让人好奇的地方，随意聊聊。') : ASK_WISH + '\n' + (WISH_STEP[s.r] || '这一轮挑一两处作者还没聊到的细节，随意聊聊。')}\n同一件事不要换个说法再问。问题和选项都不能和作者写过的内容冲突。只输出 JSON：{"good":["最抓人的一点，十四个字以内"],"risk":"只有作者写的内容真的前后打架时，才用商量的语气提一句；一般留空","enough":false,"asks":[{"q":"问题，三十字以内","tag":"概括这个问题的标签，二到六个字，例如：整体味道、叔侄关系、突发事件的含义","options":["具体答案","具体答案","具体答案"]}]}。good 给一到两条，risk 不超过二十五字，都用短句，不解释。asks 最多 3 个，互相独立，先答哪个都行；每个选项不超过 16 字；选项之间差别要大，作者可能同时选好几个。`,
-        user: (idea ? `${genreLine(b)}[作者的故事想法]\n${b.idea}` : `${ctx(n)}\n\n[作者对第${n + 1}章的想法]\n${c.wish}`) + `\n\n[已经问过的，回答都写在上面的想法里]\n${s.log.join('\n') || '无'}\n\n[不要再问的]\n${s.skip.join('\n') || '无'}` + (more ? `\n\n[作者还想再聊聊，请再给一到三个问题，enough 写 false]` : '')});
+        user: (idea ? `${genreLine(b)}${sizeLine(b)}[作者的故事想法]\n${b.idea}` : `${ctx(n)}\n\n[作者对第${n + 1}章的想法]\n${c.wish}`) + `\n\n[已经问过的，回答都写在上面的想法里]\n${s.log.join('\n') || '无'}\n\n[不要再问的]\n${s.skip.join('\n') || '无'}` + (more ? `\n\n[作者还想再聊聊，请再给一到三个问题，enough 写 false]` : '')});
       const seen = new Set([...s.log, ...s.skip]);
       s.qs = arr(d.asks).slice(0, 3).map(q => ({q: str(q && q.q), tag: str(q && q.tag).replace(/[：:\n]/g, '').slice(0, 10), options: arr(q && q.options).slice(0, 4).map(str).filter(Boolean), a: []})).filter(q => q.q && !seen.has(q.q));
       s.good = (Array.isArray(d.good) ? d.good : [d.good]).map(str).filter(Boolean).slice(0, 2).join('\n'); s.risk = str(d.risk); s.enough = !s.qs.length; live[k] = {};
@@ -396,22 +472,50 @@ function nextAsk(k) {                           // 收下这一轮的回答，�
 }
 
 /* ---------- 主要步骤 ---------- */
+const sizeAsk = b => `这本书是${sizeOf(b).n}，计划约 ${totalOf(b)} 章，故事的规模要撑得起、也收得住这个篇幅。`;
+const cleanLine = o => str(o).replace(/^第\s*\S{1,4}\s*章[：:]\s*/, '');
 const doDirs = () => run('正在想三个故事方向，大约一分钟……', async (sig, b) => {
-  const d = await dsJson({signal: sig, think: true, model: CFG.writer, sys: EDITOR + `\n根据作者的想法，给三个差别明显的故事方向。每个方向都保留作者的核心创意。这是几百章的长篇，作者写下的每一条都要用上；没提到的由你补。作者说了结局就照作者的，没说就只给大致走向。只输出 JSON：{"dirs":[{"title":"书名","pitch":"一句话故事","hero":"主角是谁，想要什么，有什么弱点","cost":"主角要付出的代价","bond":"最牵动人心的一段人物关系","open":"第一章发生什么","reader":"哪类读者会喜欢，为什么","risk":"最难写好的地方"}]}`,
-    user: `${genreLine(b)}[作者的想法]\n${ideaText(b)}` + (b.dirs.length ? `\n\n[已经给过的方向，请换新的]\n${b.dirs.map(x => x.pitch).join('\n')}` : '')});
+  const d = await dsJson({signal: sig, think: true, model: CFG.writer, sys: EDITOR + `\n根据作者的想法，给三个差别明显的故事方向。每个方向都保留作者的核心创意。${sizeAsk(b)}作者写下的每一条都要用上；没提到的由你补。作者说了结局就照作者的，没说就只给大致走向。只输出 JSON：{"dirs":[{"title":"书名","pitch":"一句话故事","hero":"主角是谁，想要什么，有什么弱点","cost":"主角要付出的代价","bond":"最牵动人心的一段人物关系","open":"第一章发生什么","reader":"哪类读者会喜欢，为什么","risk":"最难写好的地方"}]}`,
+    user: `${genreLine(b)}${sizeLine(b)}[作者的想法]\n${ideaText(b)}` + (b.dirs.length ? `\n\n[已经给过的方向，请换新的]\n${b.dirs.map(x => x.pitch).join('\n')}` : '')});
   const list = arr(d.dirs).slice(0, 3).map(x => Object.fromEntries(['title', 'pitch', 'hero', 'cost', 'bond', 'open', 'reader', 'risk'].map(k => [k, str(x && x[k])])));
   if (!list.length) throw Error('AI 没有给出方向，请再试一次。'); b.dirs = list;
 });
 const person = p => ({name: str(p.name), who: str(p.who), want: str(p.want), weak: str(p.weak), voice: str(p.voice), status: str(p.status) || '活着'});
-const doBible = i => run('正在整理人物、规则和大纲，大约一分钟……', async (sig, b) => {
+const doBible = i => run('正在整理人物、规则和大纲，大约一两分钟……', async (sig, b) => {
+  const z = sizeOf(b), T = totalOf(b), whole = T <= z.vol, k = whole ? T : z.vol;
   const x = i < 0 ? {title: '', pitch: '', '作者自己说的方向（最优先）': b.ownDir} : b.dirs[i];
-  const d = await dsJson({signal: sig, think: true, model: CFG.writer, sys: EDITOR + `\n为选定的方向建立故事设定。这是几百章的长篇，作者写下的每一条都要落实到设定里，不能漏，也不能改掉；作者没提到、没想好的由你补全，让作者只需要看着改。ending 写大致的结局走向，作者说过就照作者的，没说就给一个留有余地的建议。要有四到七个主要人物，包括一个有道理的对手和至少一个反对主角的自己人；女性人物要有自己的目标。大纲写前十章，每章情节类型和结尾方式要有变化，主角在前十章至少有两次真正的失败。历史题材要写清开篇的确切年月、当时在位的是谁、关键人物当时的立场和处境；拿不准的事实在句末写“（待核对）”。historical 表示故事是否发生在真实的历史时期（穿越到真实朝代也算，架空的不算）。genre 从这些里选最接近的一个：${GENRES.join('、')}。只输出 JSON：{"title":"书名","genre":"","historical":true,"pitch":"一句话故事","hero":"主角是谁，想要什么，有什么弱点","era":"时代、地点和故事规则","ending":"大致的结局走向，两句话以内","style":"文风，具体到叙述人称、句子长短、语气","people":[{"name":"","who":"身份和与主角的关系","want":"","weak":"","voice":"说话习惯","status":"开篇时的处境，写明活着"}],"facts":["不能写错的事实：年月、地点、人数、规则"],"threads":["伏笔"],"outline":["第1章：发生什么；付出什么代价；怎么收尾"]}`,
+  const d = await dsJson({signal: sig, think: true, model: CFG.writer, sys: EDITOR + `\n为选定的方向建立故事设定。${sizeAsk(b)}${z.pace}作者写下的每一条都要落实到设定里，不能漏，也不能改掉；作者没提到、没想好的由你补全，让作者只需要看着改。ending 写大致的结局走向，作者说过就照作者的，没说就给一个留有余地的建议。要有四到七个主要人物，包括一个有道理的对手和至少一个反对主角的自己人；女性人物要有自己的目标。${whole ? `outline 一次写完全书 ${k} 章，最后一章是结局，stages 给空数组，vol 就是整个故事。` : `stages 是全书的大致走向，从开头到结局分成${b.size === 'M' ? '三到五段' : '五到八个大阶段'}，每条写这一阶段争什么、怎么收。然后只细写第一${z.u}：vol 写它的名字、主角要争什么、怎么收尾，收尾要是一个有分量的小结局；outline 写这一${z.u}的 ${k} 章，一章一条。`}每条大纲四十字以内，情节类型和结尾方式要有变化，主角每十章至少有两次真正的失败。历史题材要写清开篇的确切年月、当时在位的是谁、关键人物当时的立场和处境；拿不准的事实在句末写“（待核对）”。historical 表示故事是否发生在真实的历史时期（穿越到真实朝代也算，架空的不算）。genre 从这些里选最接近的一个：${GENRES.join('、')}。只输出 JSON：{"title":"书名","genre":"","historical":true,"pitch":"一句话故事","hero":"主角是谁，想要什么，有什么弱点","era":"时代、地点和故事规则","ending":"大致的结局走向，两句话以内","style":"文风，具体到叙述人称、句子长短、语气","people":[{"name":"","who":"身份和与主角的关系","want":"","weak":"","voice":"说话习惯","status":"开篇时的处境，写明活着"}],"facts":["不能写错的事实：年月、地点、人数、规则"],"threads":["伏笔"],"stages":[""],"vol":{"name":"六个字以内","goal":"","end":""},"outline":["第1章：发生什么；付出什么代价；怎么收尾"]}`,
     user: `${genreLine(b)}[作者的想法]\n${ideaText(b)}\n\n[选定的方向]\n${JSON.stringify(x)}` + (i < 0 ? `\n\n[前面给过的方向，作者可能会提到]\n${JSON.stringify(b.dirs)}` : '')});
   b.title = x.title || str(d.title) || '未命名'; b.bible = {pitch: str(d.pitch) || x.pitch, hero: str(d.hero) || x.hero, era: str(d.era), ending: str(d.ending), hist: d.historical === true, style: str(d.style), people: arr(d.people).filter(p => p && p.name).map(person), facts: arr(d.facts).map(str).filter(Boolean),
-    threads: arr(d.threads).map(t => ({t: str(t), done: false})), outline: arr(d.outline).map(o => str(o).replace(/^第\s*\S{1,3}\s*章[：:]\s*/, ''))};
+    threads: arr(d.threads).map(t => ({t: str(t), done: false})), outline: arr(d.outline).map(cleanLine).filter(Boolean), stages: arr(d.stages).map(str).filter(Boolean), oldFacts: []};
+  const v = d.vol || {}; b.vols = b.bible.outline.length ? [{name: str(v.name), goal: str(v.goal), end: str(v.end), from: 0}] : []; b.volDirs = []; b.ownVol = '';
   if (!b.genre && ART[str(d.genre)]) b.genre = str(d.genre);
   if (!b.chapters.length) b.chapters.push(newCh()); tab = 'bible';
   return '设定好了。请先看一遍，不对的地方直接改，然后去「写章节」。';
+});
+/* 写完一卷，选下一卷往哪走 */
+const nextVol = b => {                          // 还没有大纲的第一章，和这一卷该写几章
+  const n = Math.max(b.bible.outline.length, b.chapters.reduce((m, c, i) => c.text ? i + 1 : m, 0)), z = sizeOf(b), left = totalOf(b) - n;
+  return {n, left, k: left <= 0 ? 10 : left <= z.vol * 1.4 ? Math.max(3, left) : z.vol, last: left <= z.vol * 1.4};
+};
+const lastAsk = (b, w) => w.last ? `这是全书的最后一${sizeOf(b).u}：要把主线了结，收回没收的伏笔，走到结局。` : '离结局还有距离：不要了结主线，也不要揭开最大的谜底。';
+const doVolDirs = () => run('正在想后面的故事往哪走，大约一分钟……', async (sig, b) => {
+  const z = sizeOf(b), w = nextVol(b);
+  const d = await dsJson({signal: sig, think: true, model: CFG.writer, sys: EDITOR + `\n前面的章节已经写完，现在为接下来的 ${w.k} 章（下一${z.u}）给三个差别明显的方向。每个方向都要从故事记忆里已有的人物、恩怨和伏笔长出来，不能重复前面用过的大事，也不能凭空换一个故事。${lastAsk(b, w)}只输出 JSON：{"dirs":[{"name":"这一${z.u}的名字，六个字以内","goal":"主角这一${z.u}要争什么，对手是谁","bond":"哪段关系会变，怎么变","turn":"最大的转折","end":"怎么收尾"}]}` + law(),
+    user: ctx(w.n) + (arr(b.volDirs).length ? `\n\n[已经给过的方向，请换新的]\n${b.volDirs.map(x => `${x.name}：${x.goal}`).join('\n')}` : '')});
+  const l = arr(d.dirs).slice(0, 3).map(x => Object.fromEntries(['name', 'goal', 'bond', 'turn', 'end'].map(k => [k, str(x && x[k])]))).filter(x => x.goal);
+  if (!l.length) throw Error('AI 没有给出方向，请再试一次。'); b.volDirs = l;
+  return '想好了三个方向，选一个最喜欢的。';
+});
+const doVol = i => run('正在安排接下来的章节，大约一两分钟……', async (sig, b) => {
+  const z = sizeOf(b), w = nextVol(b), x = i < 0 ? {'作者自己说的方向（最优先）': b.ownVol} : b.volDirs[i];
+  const d = await dsJson({signal: sig, think: true, model: CFG.writer, sys: EDITOR + `\n按选定的方向，把第 ${w.n + 1} 到第 ${w.n + w.k} 章逐章安排好，一共 ${w.k} 条，一章一条，每条四十字以内。第一条要接得上前面最后发生的事。${z.pace}情节类型和结尾方式要有变化，主角每十章至少有两次真正的失败，最后一条是这一${z.u}的收尾，要有分量。${lastAsk(b, w)}只输出 JSON：{"name":"这一${z.u}的名字，六个字以内","goal":"主角要争什么","end":"怎么收尾","outline":["第${w.n + 1}章：发生什么；付出什么代价；怎么收尾"]}` + law(),
+    user: `${ctx(w.n)}\n\n[选定的方向]\n${JSON.stringify(x)}` + (i < 0 && arr(b.volDirs).length ? `\n\n[前面给过的方向，作者可能会提到]\n${JSON.stringify(b.volDirs)}` : '')});
+  const l = arr(d.outline).map(cleanLine).filter(Boolean).slice(0, w.k); if (!l.length) throw Error('AI 没有安排好，请再试一次。');
+  const o = b.bible.outline; if (!arr(b.vols).length && o.length) b.vols = [{name: '', goal: '开篇', end: '', from: 0}];
+  while (o.length < w.n) o.push(b.chapters[o.length] && b.chapters[o.length].title || '已经写好');
+  o.push(...l); b.vols = [...arr(b.vols), {name: str(d.name) || str(x.name), goal: str(d.goal) || str(x.goal), end: str(d.end) || str(x.end), from: w.n}]; b.volDirs = []; b.ownVol = '';
+  return `安排好了：${volName(b, b.vols[b.vols.length - 1])}，第 ${w.n + 1} 到 ${w.n + l.length} 章。可以在「设定」里看大纲、改大纲。`;
 });
 const newCh = () => ({id: uid(), title: '', wish: '', own: '', plans: [], plan: -1, text: '', prev: '', issues: [], ideas: [], noIdeas: [], checked: false, final: false, dirty: false, summary: '', plot: '', end: '', log: [], events: [], arc: '', arcEnd: false, vetted: false, hold: false, skipped: []});
 const recent = n => B.chapters.slice(Math.max(0, n - 3), n).filter(c => c.end);
@@ -495,7 +599,7 @@ async function remember(sig, b, n) {             // 把定稿的一章记进故�
       for (const t of arr(d.threadsDone).map(str)) { const o = bb.threads.find(x => x.t === t); if (o) { o.done = true; c.log.push('收回伏笔：' + t); } }
       for (const t of arr(d.threadsAdd).map(str)) if (t && !bb.threads.some(x => x.t === t)) { bb.threads.push({t, done: false}); c.log.push('新伏笔：' + t); }
     }
-    c.final = true; c.dirty = c.hold = false;
+    c.final = true; c.dirty = c.hold = false; stale(n);
     return last;
 }
 const serious = n => [...scan(n).filter(x => !x.soft), ...B.chapters[n].issues].filter(x => /矛盾|连贯|史实|重复/.test(x.type));
@@ -513,7 +617,9 @@ const doFinal = () => {
     const last = await remember(sig, b, n);
     if (n === b.chapters.length - 1) b.chapters.push(newCh());
     saveNow(); draw();
+    try { await fold(sig, b); } catch (e) { if (e.name === 'AbortError') return `第 ${n + 1} 章定稿了。`; }   // 概要没合成也不耽误，下次定稿再合
     let end = last ? `第 ${n + 1} 章定稿了，发生的事已经记下来。` : `第 ${n + 1} 章重新定稿了，故事记忆也更新了。`;
+    const vv = arr(b.vols).find(v => volEnd(b, v) === n); if (last && vv && n + 1 >= b.bible.outline.length) end += n + 1 >= totalOf(b) ? '计划的章数写完了。' : `${volName(b, vv)}写完了，到下一章选接下来的方向。`;
     for (const a of due().filter(a => a.ids[a.ids.length - 1] === c.id)) {
       try { end += await audit(sig, b, a); } catch (e) { return end + `${label(a)}的整体自查没有做完${e.name === 'AbortError' ? '' : `（${e.message}）`}，可以点「现在自查」再来一次。`; }
     }
@@ -541,8 +647,8 @@ async function audit(sig, b, a) {
   let found = 0, mem = 0;
   for (const x of arr(d.issues).slice(0, 12)) { if (!x || !x.why) continue; const w = str(x.where); let c = at(x); if (w && !(c && c.text.includes(w))) c = g.find(y => y.text.includes(w)) || c; if (!c) c = g[g.length - 1];
     c.issues.push({a: a.key, type: str(x.type), where: w, why: str(x.why), fix: str(x.fix)}); found++; }
-  for (const x of arr(d.memAdd)) { const c = at(x), v = str(x && x.t); if (c && v && !arr(c.events).includes(v)) { c.events = [...arr(c.events), v]; mem++; } }
-  for (const x of arr(d.memFix)) { const c = at(x), i = c ? arr(c.events).indexOf(str(x.old)) : -1; if (i >= 0 && str(x.new)) { c.events[i] = str(x.new); mem++; } }
+  for (const x of arr(d.memAdd)) { const c = at(x), v = str(x && x.t); if (c && v && !arr(c.events).includes(v)) { c.events = [...arr(c.events), v]; stale(pos(c.id)); mem++; } }
+  for (const x of arr(d.memFix)) { const c = at(x), i = c ? arr(c.events).indexOf(str(x.old)) : -1; if (i >= 0 && str(x.new)) { c.events[i] = str(x.new); stale(pos(c.id)); mem++; } }
   if (!b.chapters.slice(t + 1).some(c => c.text)) for (const x of arr(d.statusFix)) { const p = b.bible.people.find(p => p.name === str(x && x.name)); if (p && str(x.status) && p.status !== str(x.status)) { p.status = str(x.status); mem++; } }
   AUD().push({...a, at: Date.now(), good: str(d.good), found, mem}); saveNow(); draw();
   return `${label(a)}整体自查完了，${found ? `发现 ${found} 处要改` : '没有发现问题'}${mem ? `，补正了 ${mem} 条记忆` : ''}。`;
@@ -631,22 +737,32 @@ ${deskTip()}<div class="row" style="margin-top:36px"><button class="t" data-a="r
 ${del.length ? `<details><summary>最近删除（可以找回）</summary>${del.map(x => `<div class="item"><p>${esc(x.title)} <span class="dim small">还会保留 ${Math.max(1, Math.ceil((x.del + KEEP - Date.now()) / 864e5))} 天</span></p><div class="row"><button class="t" data-a="undel" data-id="${esc(x.id)}">找回这本</button><button class="t d" data-a="purge" data-id="${esc(x.id)}">彻底删除</button></div></div>`).join('')}</details>` : ''}</div>`; };
 const PI = {pen: '<path d="M6 26L8 19L23 4L28 9L13 24Z M19 8L24 13"/>', 正面冲突: '<path d="M6 6L24 24M26 6L8 24M4 20L12 28M28 20L20 28"/>', 人物关系: '<circle cx="11" cy="11" r="4.5"/><circle cx="22" cy="13" r="3.8"/><path d="M3 27C4 19 18 19 19 27M20 21C25 19 29 22 29 27"/>', 查清真相: GI['悬疑'], 艰难抉择: '<path d="M16 28V18M16 18C16 12 7 14 7 6M16 18C16 12 25 14 25 6M3 9L7 5L11 9M21 9L25 5L29 9"/>', 布局谋划: '<path d="M5 8H27V26H5ZM5 14H27M12 8V26M19 14V26"/>', 失败受挫: '<path d="M4 8L12 17L17 12L27 24M27 16V24H19"/>', 日常与铺垫: '<path d="M6 12H22V20A6 6 0 0 1 16 26H12A6 6 0 0 1 6 20ZM22 14H25A3.500 3.500 0 0 1 25 21H22M11 4V8M17 4V8"/>'};
 const optHead = (i, t) => `<div class="hd"><span class="ic">${i}</span><h3>${t}</h3></div>`;
-V.idea = () => `<div class="two"><section><h1>先说说你的想法</h1><p class="dim">想到什么写什么，几句话就够。写不好没关系，正文由 AI 来写。</p>
+const sizeBox = () => `<fieldset class="sz ${B.size ? 'on' : ''}" id="sz"><legend>想写多长？</legend><div class="szs">${[...Object.entries(SIZE).map(([k, z]) => [k, z.n, z.r]), ['?', '还没想好', '先按长篇写']].map(([k, n, t]) => `<button data-a="size" data-k="${k}" aria-pressed="${B.size === k}"><b>${n}</b><small>${t}</small></button>`).join('')}</div><p class="dim small">${B.size ? `${B.size === '?' ? '先按长篇来：' : ''}${sizeOf(B).d}以后也可以改。` : '篇幅决定节奏快慢，以后也可以改。'}</p></fieldset>`;
+V.idea = () => `${B.bible ? '' : sizeBox()}<div class="two"><section><h1>先说说你的想法</h1><p class="dim">想到什么写什么，几句话就够。写不好没关系，正文由 AI 来写。</p>
 <label for="idea">故事想法</label><textarea id="idea" rows="11" placeholder="例如：她搬进新家，发现对门的邻居长得和自己一模一样，连小时候的疤都在同一个地方。什么题材都可以……">${esc(B.idea)}</textarea>
 <div class="row"><button class="p" data-a="dirs" ${job ? 'disabled' : ''}>${B.dirs.length ? '换三个故事方向' : '给我三个故事方向'}</button></div></section>
 <aside class="side"><h2>实时建议</h2><div id="live" data-k="idea" aria-live="polite">${liveBox('idea')}</div></aside></div>
 ${B.dirs.length ? `<h2>选一个最喜欢的</h2><div class="three">${B.dirs.map((d, i) => `<article class="opt">${optHead(i + 1, esc(d.title))}<p>${esc(d.pitch)}</p><p><b>主角：</b>${esc(d.hero)}</p><p><b>代价：</b>${esc(d.cost)}</p><p><b>人物关系：</b>${esc(d.bond)}</p><p><b>开头：</b>${esc(d.open)}</p><p class="dim"><b>适合读者：</b>${esc(d.reader)}</p><p class="dim"><b>难点：</b>${esc(d.risk)}</p><button class="p" data-a="bible" data-i="${i}" ${job ? 'disabled' : ''}>就写这个</button></article>`).join('')}<article class="opt own">${optHead(icon(PI.pen), '我自己说')}<p>都不太对？说说你想要的故事。也可以把上面几个混着用，例如“第一个的主角，加第三个的结局”。</p><label for="ownDir">我想要的方向</label><textarea id="ownDir" rows="4">${esc(B.ownDir)}</textarea><button class="p" data-a="ownDir" ${job ? 'disabled' : ''}>按我说的写</button></article></div>` : ''}`;
 const area = (id, l, v, r = 3) => `<label for="${id}">${l}</label><textarea id="${id}" data-b="${id}" rows="${r}">${esc(v)}</textarea>`;
+const lastVol = () => arr(B.vols)[arr(B.vols).length - 1], outFrom = () => (lastVol() || {from: 0}).from;
+function outBox(b) {                            // 正在写的这一卷可以改，以前的收起来
+  const V = arr(B.vols), f = outFrom(), u = sizeOf(B).u, one = V.length <= 1 && b.outline.length >= totalOf(B);
+  return `${V.length && !one ? area('stages', '全书的大致走向（一行一个阶段）', arr(b.stages).join('\n'), 5) : ''}
+${V.length > 1 ? `<details><summary>前面各${u}的大纲</summary>${V.slice(0, -1).map(v => `<h3>${esc(volName(B, v))}，第 ${v.from + 1} 到 ${volEnd(B, v) + 1} 章</h3><p>${esc(v.goal)}</p><ol start="${v.from + 1}" class="small">${b.outline.slice(v.from, volEnd(B, v) + 1).map(o => `<li>${esc(o)}</li>`).join('')}</ol>`).join('')}</details>` : ''}
+${area('outline', `大纲${V.length && !one ? `：${esc(volName(B, lastVol()))}，从第 ${f + 1} 章开始` : ''}（一行一章）`, b.outline.slice(f).join('\n'), 12)}`;
+}
 const PF = [['name', '名字'], ['who', '身份'], ['want', '想要什么'], ['weak', '弱点'], ['voice', '怎么说话'], ['status', '现在的处境']];
 V.bible = () => { const b = B.bible; if (!b) return `<h1>还没有设定</h1><p>先在「想法」里选一个故事方向，这里会自动填好。</p><button class="p" data-a="tab" data-v="idea">去写想法</button>`;
   return `<h1>故事设定</h1><p class="dim">AI 根据你的想法写好了，你只要看一遍，哪里不对就直接改，会自动保存。每次动笔前，AI 都会先读这一页。</p>
 ${area('title', '书名', B.title, 1)}
 <label for="genre">题材（封面跟着变，AI 也会照着写）</label><select id="genre">${GENRES.map(g => `<option ${genreOf(B) === g ? 'selected' : ''}>${g}</option>`).join('')}</select>${area('pitch', '一句话故事', b.pitch, 2)}${area('hero', '主角', b.hero)}${area('era', '时代与规则', b.era, 4)}${area('style', '文风', b.style)}${area('ending', '大致的结局（会边写边变，可以空着）', b.ending, 2)}
+<div class="szr"><div><label for="size">篇幅</label><select id="size">${[...Object.entries(SIZE).map(([k, z]) => [k, `${z.n}（${z.r}）`]), ['?', '还没想好，先按长篇写']].map(([k, l]) => `<option value="${k}" ${(SIZE[B.size] ? B.size : '?') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div><label for="total">大约写多少章</label><input id="total" type="number" inputmode="numeric" min="3" max="5000" value="${totalOf(B)}"></div></div><p class="dim small">只影响后面的章节：剧情走多快、什么时候开始收尾。</p>
 <label for="histOn">历史对照</label><select id="histOn"><option value="1" ${histOn() ? 'selected' : ''}>打开（故事发生在真实的历史时期）</option><option value="0" ${histOn() ? '' : 'selected'}>关闭（架空或现代故事）</option></select>
 <h2 style="margin-top:28px">人物</h2><p class="dim">这里只是开篇的主要人物。后面新出场的重要人物，每章定稿时会自动加进来。</p><div class="people">${b.people.map((p, i) => `<div class="opt">${PF.map(([k, l]) => `<label for="p${i}${k}">${l}</label><input id="p${i}${k}" data-p="${i}" data-k="${k}" value="${esc(p[k])}">`).join('')}<div class="row"><button class="t d" data-a="delP" data-i="${i}">删除这个人物</button></div></div>`).join('')}</div>
 <div class="row"><button data-a="addP">加一个人物</button></div>
-${area('rules', '写作记忆：对整本书的要求（一行一条，每章都会照做）', arr(B.rules).join('\n'), 4)}${area('facts', '不能写错的事实（一行一条）', b.facts.join('\n'), 8)}${area('threads', '还没收回的伏笔（一行一条）', b.threads.filter(t => !t.done).map(t => t.t).join('\n'), 5)}${area('outline', '大纲（一行一章）', b.outline.join('\n'), 12)}
-<h2 style="margin-top:28px">故事记忆</h2><p class="dim">每章定稿后，AI 会把发生过的事记在这里，写后面的章节和自查时都会对照。记错了可以直接改，一行一件事。</p>
+${area('rules', '写作记忆：对整本书的要求（一行一条，每章都会照做）', arr(B.rules).join('\n'), 4)}${area('facts', '不能写错的事实（一行一条）', b.facts.join('\n'), 8)}${arr(b.oldFacts).length ? `<details><summary>已经用不上的事实（${b.oldFacts.length} 条）</summary>${area('oldFacts', '还用得上的，请搬回上面那一栏', b.oldFacts.join('\n'), 6)}</details>` : ''}${area('threads', '还没收回的伏笔（一行一条）', b.threads.filter(t => !t.done).map(t => t.t).join('\n'), 5)}${outBox(b)}
+<h2 style="margin-top:28px">故事记忆</h2><p class="dim">每章定稿后，AI 会把发生过的事记在这里，写后面的章节和自查时都会对照。记错了可以直接改，一行一件事。${arr(B.mem).length ? '很早的章节会合成概要，写新章节时看概要。' : ''}</p>
+${arr(B.mem).length ? `<details><summary>旧章节的概要（${B.mem.filter(m => m.lv === 1).length} 段）</summary>${B.mem.filter(m => m.lv === 1).map(m => `<h3>第 ${m.from + 1} 到 ${m.to + 1} 章</h3><p>${esc(m.sum)}</p>`).join('')}</details>` : ''}
 ${finals().map(([c, i]) => `<details><summary>第 ${i + 1} 章 ${esc(c.title)}（${arr(c.events).length} 件事）</summary><textarea data-ev="${i}" rows="6" aria-label="第 ${i + 1} 章发生的事">${esc(arr(c.events).join('\n'))}</textarea></details>`).join('') || '<p>还没有定稿的章节。</p>'}
 ${b.facts.some(f => f.includes('待核对')) ? '<p class="warn">有些事实标了“待核对”，请查一下再动笔。AI 说的史实不一定对。</p>' : ''}
 <div class="row"><button class="p" data-a="tab" data-v="write">去写章节</button></div>`; };
@@ -677,6 +793,15 @@ ${all.map(([x, k]) => `<div class="item"><span class="tag">${x.a ? '整体自查
 <div class="row">${all.length > 1 ? `<button class="p" data-a="fixAll" ${job ? 'disabled' : ''}>全部照改</button>` : ''}<button data-a="check" ${job ? 'disabled' : ''}>${c.checked ? '再检查一次' : '检查这一章'}</button></div>
 ${c.log.length ? `<details><summary>这一章记下的变化</summary>${c.log.map(l => `<p class="small">${esc(l)}</p>`).join('')}</details>` : ''}`;
 }
+function volBox(c, n, wait) {                    // 在哪一卷；这一卷写完了，就在这里选下一卷
+  const v = volAt(B, n), O = B.bible.outline.length, T = totalOf(B), u = sizeOf(B).u, dis = job ? 'disabled' : '', multi = O < T || arr(B.vols).length > 1;
+  const at = `<p class="dim small">${v && n < O && multi ? `${esc(volName(B, v))}，第 ${v.from + 1} 到 ${volEnd(B, v) + 1} 章。` : ''}计划全书约 ${T} 章。${n + 1 >= T * .9 && T > 10 ? `快写到头了，AI 会开始收伏笔。想写长一点，可以在<button class="lk" data-a="tab" data-v="bible">设定</button>里改章数。` : ''}</p>`;
+  if (n < O || c.text || wait || B.chapters.slice(n + 1).some(x => x.text)) return at;
+  const D = arr(B.volDirs), end = n >= T;
+  return `${at}<section class="side nv"><h2>${end ? '计划的章数写完了' : '接下来往哪走？'}</h2><p>${end ? '故事可以停在这里，到「全书」下载。还想写，就再选一个方向。' : `安排好的章节都写完了。先选下一${u}的方向，AI 再逐章安排。`}</p>
+${D.length ? `<div class="three">${D.map((x, i) => `<article class="opt">${optHead(i + 1, esc(x.name))}<p>${esc(x.goal)}</p><p><b>关系：</b>${esc(x.bond)}</p><p><b>转折：</b>${esc(x.turn)}</p><p><b>收尾：</b>${esc(x.end)}</p><button class="p" data-a="vol" data-i="${i}" ${dis}>就往这走</button></article>`).join('')}<article class="opt own">${optHead(icon(PI.pen), '我自己说')}<p>说说你想看到什么，几个字也行。</p><label for="ownVol">我想这样走</label><textarea id="ownVol" rows="4">${esc(B.ownVol || '')}</textarea><button class="p" data-a="ownVol" ${dis}>按我说的安排</button></article></div>` : ''}
+<div class="row"><button class="${D.length ? '' : 'p'}" data-a="volDirs" ${dis}>${D.length ? '换三个方向' : '给我三个方向'}</button></div></section>`;
+}
 const QUICK = [['写细一点', '把最重要的场面写细一点'], ['多点对话', '多一点人物对话，少一点叙述'], ['更紧张', '气氛再紧张一点'], ['更感人', '感情再足一点，但不要直接说出来'], ['节奏快些', '节奏快一点，删掉拖沓的地方']];
 V.write = () => {
   if (!B.bible) return V.bible();
@@ -684,6 +809,7 @@ V.write = () => {
   return `<div class="write"><div class="chs" aria-label="章节">${B.chapters.map((x, i) => `<button data-a="go" data-i="${i}" class="${i === n ? 'on' : ''}">第 ${i + 1} 章 ${esc(x.title)}<br><span class="dim small">${x.final ? x.dirty ? '改过，要重新定稿' : '已定稿' : x.text ? '草稿' : '还没写'}</span></button>`).join('')}</div>
 <section>${auditBox()}<h1>第 ${n + 1} 章</h1>${wait ? `<p class="warn">第 ${n} 章还没有定稿。请先定稿，不然 AI 不知道前面最后发生了什么。</p>` : ''}
 <label for="ct">章节名（可以空着，定稿时自动起）</label><input id="ct" value="${esc(c.title)}">
+${volBox(c, n, wait)}
 ${histOn() ? `<details id="histBox" data-k="${c.id}" ${histOpen === c.id ? 'open' : ''} style="margin-top:14px"><summary>历史对照</summary><div class="side" id="hist" data-k="${c.id}" aria-live="polite">${histBox(c)}</div></details>` : ''}
 <label for="wish">这一章你想看到什么？</label><textarea id="wish" rows="3" placeholder="例如：让他第一次救人就救错了。也可以不填。">${esc(c.wish)}</textarea>
 <div class="row"><button class="${c.plans.length ? '' : 'p'}" data-a="plans" ${dis}>${c.plans.length ? '换三种走法' : '给我三种走法'}</button></div>
@@ -775,7 +901,10 @@ const A = {
   unread: () => history.back(),
   rgo: d => { clearTimeout(readTimer); readTimer = 0; B.read = {id: d.id, p: 0}; save(); draw(); },
   rfs: d => { CFG.rfs = Math.min(33, Math.max(17, CFG.rfs + +d.n)); saveCfg(); place(); },
-  dirs: () => (closeAsk('idea'), B.idea.trim().length < 8) ? say('先写几句想法吧。') : doDirs(),
+  size: d => { B.size = d.k; B.total = sizeOf(B).total; save(); $('#sz').outerHTML = sizeBox(); $(`#sz [data-k="${d.k}"]`).focus({preventScroll: true}); },
+  volDirs: () => doVolDirs(), vol: d => doVol(+d.i),
+  ownVol: () => (B.ownVol || '').trim() ? doVol(-1) : say('先写一句你想看到什么。'),
+  dirs: () => { closeAsk('idea'); if (B.idea.trim().length < 8) return say('先写几句想法吧。'); if (!B.size && !B.bible) { $('#sz').scrollIntoView({behavior: 'smooth', block: 'center'}); return say('先选一下想写多长。拿不准就点「还没想好」。'); } doDirs(); },
   bible: d => { if (B.bible && !twice('bible', '重新选方向会换掉现在的设定，已经写的章节会保留。')) return; doBible(+d.i); },
   ownDir: () => { if (!(B.ownDir || '').trim()) return say('先写一句你想要的方向。'); A.bible({i: -1}); },
   ownAsk: d => { clearLive(); live[d.k] = {own: +d.i}; drawLive(d.k); $('#ownA').focus(); },
@@ -845,14 +974,16 @@ document.addEventListener('input', e => {
   if (t.id === 'rule') { RU.draft = v; return; }
   if (t.id === 'ruleE') { RU.edit = v; return; }
   if (t.id === 'ownDir') B.ownDir = v;
+  else if (t.id === 'ownVol') B.ownVol = v;
+  else if (t.id === 'total') { if (+v >= 3) B.total = Math.min(5000, Math.round(+v)); }
   else if (t.id === 'ownPlan') { c.own = v; const u = c.plans.find(x => x.own); if (u) u.beats = [v]; }
   else if (t.id === 'idea') { B.idea = v; askLive('idea'); }
   else if (t.id === 'wish') { c.wish = v; if (!c.text) askLive(c.id); }
   else if (t.id === 'ct') c.title = v;
   else if (t.id === 'text') { c.text = v; c.vetted = c.hold = false; $('#count').textContent = count(c); { if (c.final) c.dirty = true; const f = $('#fin'); if (f) { f.disabled = false; f.textContent = c.final ? '重新定稿' : '这一章定稿'; } } clearTimeout(sideTimer); sideTimer = setTimeout(() => { if (job || !$('#text') || B.chapters[B.cur] !== c) return; if ($('#fin')) $('#side').innerHTML = sidePanel(c, B.cur); else { const e = $('#text'), a = e.selectionStart, y = e.scrollTop, on = document.activeElement === e; draw(); const x = $('#text'); if (on) { x.focus({preventScroll: true}); x.setSelectionRange(a, a); x.scrollTop = y; } } }, 1200); }
-  else if (t.dataset.ev) B.chapters[+t.dataset.ev].events = lines();
+  else if (t.dataset.ev) { B.chapters[+t.dataset.ev].events = lines(); stale(+t.dataset.ev); }
   else if (t.dataset.p) b.people[+t.dataset.p][t.dataset.k] = v;
-  else if (t.dataset.b) { const k = t.dataset.b; if (k === 'title') { B.title = v.replace(/\n/g, ''); drawHead(); } else if (k === 'rules') B.rules = lines(); else if (k === 'facts' || k === 'outline') b[k] = lines(); else if (k === 'threads') b.threads = [...b.threads.filter(x => x.done), ...lines().map(x => ({t: x, done: false}))]; else b[k] = v; }
+  else if (t.dataset.b) { const k = t.dataset.b; if (k === 'title') { B.title = v.replace(/\n/g, ''); drawHead(); } else if (k === 'rules') B.rules = lines(); else if (k === 'facts' || k === 'stages' || k === 'oldFacts') b[k] = lines(); else if (k === 'outline') b.outline = [...b.outline.slice(0, outFrom()), ...lines()]; else if (k === 'threads') b.threads = [...b.threads.filter(x => x.done), ...lines().map(x => ({t: x, done: false}))]; else b[k] = v; }
   else if (t.id === 'key') { CFG.key = v.trim(); saveCfg(); return; }
   else return;
   save();
@@ -860,6 +991,8 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   const t = e.target;
   if (t.id === 'rch') A.rgo({id: t.value});
+  else if (t.id === 'size') { B.size = t.value; B.total = sizeOf(B).total; save(); draw(); }
+  else if (t.id === 'total') t.value = totalOf(B);
   else if (t.id === 'genre') { B.genre = t.value; save(); drawHead(); }
   else if (t.id === 'histOn') { B.bible.hist = t.value === '1'; save(); }
   else if (t.id === 'writer') { CFG.writer = t.value; saveCfg(); } else if (t.id === 'len') { CFG.len = +t.value; saveCfg(); } else if (t.id === 'fs') { CFG.fs = +t.value; saveCfg(); } else if (t.id === 'lv') { CFG.live = t.value === '1'; saveCfg(); }
